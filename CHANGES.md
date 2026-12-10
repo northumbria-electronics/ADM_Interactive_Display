@@ -100,6 +100,11 @@ Not changed (feature gaps, listed for planning):
 
 ## Ready for Git
 
+The LiDAR SDK's own `.gitignore` ignored its whole `output` folder, so Git
+left out the prebuilt bridge (`adm_lidar_bridge`), its library and
+`ultra_simple`, and a cloned copy could not read the sensor. That line is
+removed.
+
 Added `.gitattributes`: Linux line endings for all text files (so scripts
 edited or committed on Windows still run on the Pi), and binary handling for
 videos, images, spreadsheets and the LiDAR SDK build output.
@@ -111,6 +116,34 @@ FAT boot partition was left empty (0 bytes) after a power cut, so the Pi could
 not find its system partition. `install_kiosk.sh` and
 `install_adm_hotspot.sh` now `sync` straight after changing boot files.
 `SETUP.md` troubleshooting explains the symptom and the fix.
+
+## Calibration robustness and Replace Room Map (FR7, FR8, FR12)
+
+Found on the hardware: after the sensor was adjusted, LiDAR Scan reported
+"recalibration required" and visitors were no longer detected, even once the
+sensor was back in place. Reproduced in simulation: about 1.5 s of disturbed
+scans (15 failed alignment attempts, one per scan) locked the system, and
+nothing re-checked afterwards, so it stayed locked until someone clicked
+Realign. (People standing near the sensor, even very close, did not trip it.)
+
+- Alignment must keep failing for 15 s (`CALIBRATION_LOST_AFTER_S`) before
+  "recalibration required" is reported; a 2 s disturbance now clears itself.
+- In "recalibration required", ADM re-checks every 3 s
+  (`CALIBRATION_RECOVERY_INTERVAL_S`) and resumes by itself when the room
+  matches again; a genuinely different scene stays flagged.
+- While failing, alignment is retried at most every 0.5 s
+  (`CALIBRATION_RETRY_INTERVAL_S`): one attempt can take about 0.2 s, and
+  retrying on every scan for up to 15 s would starve the main loop.
+- New **Replace Room Map** button on Display Monitor, LiDAR Scan (route
+  `POST /api/display/calibration/replace`): sets the map aside as
+  `calibration.json.replaced-<time>`, keeps zones, and makes initial
+  calibration available again, so recalibrating after moving the sensor no
+  longer needs SSH (FR7).
+- Tests: `tests/test_calibration_robustness.py` (brief disturbance, sustained
+  failure and automatic recovery, a different scene stays flagged, map
+  replacement, route). Verified in a real browser.
+- `SETUP.md` troubleshooting covers "recalibration required" and sensor
+  height (floor-level mounting sees ankles and furniture legs).
 
 ## Diagnostics: persistent journal now really persists
 

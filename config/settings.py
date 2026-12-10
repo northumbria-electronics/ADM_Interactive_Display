@@ -149,6 +149,20 @@ CALIBRATION_GRID_M = 0.08
 CALIBRATION_STATIC_RADIUS_M = 0.13
 CALIBRATION_MAX_ALIGNMENT_ERROR_M = 0.22
 
+# Alignment must keep failing for this long before the system gives up and
+# reports "recalibration required" (a brief disturbance, such as the sensor
+# being touched or adjusted, must not stop the exhibit).
+CALIBRATION_LOST_AFTER_S = 15.0
+
+# While recalibration is required, re-check the room this often and resume
+# automatically when the live scan matches the saved room map again.
+CALIBRATION_RECOVERY_INTERVAL_S = 3.0
+
+# While alignment is failing, retry at most this often. One attempt can take
+# a few hundred milliseconds on the Pi, so retrying on every scan would
+# starve the main loop.
+CALIBRATION_RETRY_INTERVAL_S = 0.5
+
 
 # ============================================================
 # BUFFER CONFIGURATION

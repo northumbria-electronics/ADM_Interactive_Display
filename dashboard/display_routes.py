@@ -117,6 +117,21 @@ def realign_site_sensor():
     return {"success": True, **result}
 
 
+@router.post("/api/display/calibration/replace")
+def replace_room_map():
+    """Set the site's saved room map aside so it can be recalibrated (FR7).
+
+    Used when the sensor has been moved for good. The old map is kept beside
+    the new one, and zones are not changed.
+    """
+    with runtime_manager._lock:
+        application = runtime_manager.application
+    if application is None or not application.running:
+        raise HTTPException(status_code=409, detail="Start ADM before replacing the room map.")
+    result = application.scene_calibration.replace_map()
+    return {"success": True, **result}
+
+
 @router.post("/api/display/calibration/start")
 def start_site_calibration():
     """Backward-compatible alias for sensor realignment."""

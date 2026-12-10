@@ -199,6 +199,16 @@ demand.
   fsck.repair=yes rootwait quiet loglevel=1 logo.nologo
   vt.global_cursor_default=0 consoleblank=0` (use `/dev/mmcblk0p2` for a
   microSD card). Use a proper 5 A supply to prevent it.
+- **Visitors are not detected and LiDAR Scan says "recalibration required":**
+  the live scan has not matched the saved room map for 15 s. If the sensor
+  was only touched or blocked, ADM recovers by itself within a few seconds of
+  the view clearing. If it was nudged, click **Realign Sensor Against Saved
+  Map** with nobody near it. If it was moved for good (new height, position or
+  room), click **Replace Room Map**, then **Start Initial Room Calibration**
+  with the room empty, and check the zones in Zone View.
+- **Mount the sensor at about 0.5 to 0.9 m, level.** On the floor it sees
+  ankles and furniture legs rather than people, so detection is unreliable
+  and furniture appears as visitor tracks.
 - **The ADM_Display Wi-Fi does not appear:** run `nmcli device status`. If
   `wlan0` is "unavailable", the Wi-Fi is switched off:
   `sudo raspi-config nonint do_wifi_country GB`, `sudo rfkill unblock wifi`,

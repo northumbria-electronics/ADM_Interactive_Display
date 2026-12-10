@@ -45,6 +45,14 @@ class SceneCalibration:
         self.alignment_error = None
         self.last_calibration_time = None
         self.force_alignment = False
+        # Robustness (FR7, FR12): give up only after sustained failure, and
+        # keep re-checking afterwards so a disturbed sensor recovers by itself.
+        self.lost_after_s = float(getattr(settings, "CALIBRATION_LOST_AFTER_S", 15.0))
+        self.recovery_interval_s = float(getattr(settings, "CALIBRATION_RECOVERY_INTERVAL_S", 3.0))
+        self.retry_interval_s = float(getattr(settings, "CALIBRATION_RETRY_INTERVAL_S", 0.5))
+        self._failing_since = None
+        self._next_recovery_at = 0.0
+        self._next_retry_at = 0.0
         self._load()
 
     def _load(self):
@@ -231,6 +239,59 @@ class SceneCalibration:
             )
             return self.get_status()
 
+    def _alignment_failed(self, now: float, recovering: bool) -> None:
+        """Record a failed alignment; give up only after sustained failure."""
+        self.drift_count += 1
+        self.force_alignment = True
+        if recovering:
+            return  # stay in recalibration_required; the next check is scheduled
+        if self._failing_since is None:
+            self._failing_since = now
+        failing_for = now - self._failing_since
+        if failing_for >= self.lost_after_s and self.drift_count >= 15:
+            self.status = "recalibration_required"
+            self._next_recovery_at = now + self.recovery_interval_s
+            self.reason = (
+                "Sensor could not be localised against the saved room map for "
+                f"{self.lost_after_s:.0f} s. Visitor triggers are paused; the system keeps "
+                "re-checking and resumes by itself if the room matches again. If the sensor "
+                "was moved, use Realign, or Replace Room Map and recalibrate. Zones are preserved."
+            )
+            log.warning("Sensor could not be localised for %.0f s; recalibration required.", failing_for)
+        else:
+            self.status = "aligning"
+            self.reason = (
+                "Sensor pose not yet confirmed against the saved room map "
+                f"({failing_for:.0f} s); visitor triggers are paused."
+            )
+
+    def replace_map(self):
+        """Set the saved room map aside so a new initial calibration can run.
+
+        The old files are kept beside the new ones (calibration.json.replaced-<time>),
+        and zones are not changed.
+        """
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        with self.lock:
+            for path in (self.path, self.map_image_path):
+                if path.exists():
+                    path.rename(path.with_name(f"{path.name}.replaced-{stamp}"))
+            self.reference = np.empty((0, 2), dtype=float)
+            self.rotation = 0.0
+            self.translation = np.zeros(2, dtype=float)
+            self.samples.clear()
+            self.completed_scans = 0
+            self.initial_capture_started = False
+            self.force_alignment = False
+            self.drift_count = 0
+            self.alignment_error = None
+            self._failing_since = None
+            self.status = "uncalibrated"
+            self.reason = ("Room map replaced. Clear the room and start initial room calibration. "
+                           "Zones are unchanged; check them in Zone View afterwards.")
+            log.info("Room map for site %s set aside (replaced-%s).", self.site_id, stamp)
+            return self.get_status()
+
     def request_calibration(self, mode: str = "realign"):
         """Request pose realignment without replacing the site's reference map.
 
@@ -252,6 +313,7 @@ class SceneCalibration:
             self.reason = "Realigning the moved sensor against the saved site map. Keep the room as clear as practical."
             self.drift_count = 0
             self.scans_since_alignment = 0
+            self._failing_since = None
             return self.get_status()
 
     def observe(self, points: Any, scene_clear: bool = True):
@@ -330,12 +392,19 @@ class SceneCalibration:
                 # avoid learning while a visitor is in the room. Main runtime
                 # separately suppresses all zone triggers until calibration.
                 return arr
-            if self.status == "recalibration_required":
-                return np.empty((0, 2), dtype=float)
+            now = time.monotonic()
+            recovering = self.status == "recalibration_required"
+            if recovering:
+                # Keep trying, at a low rate: if the sensor was only disturbed
+                # (touched, lifted, briefly blocked) the room will match again.
+                if len(self.reference) < 30 or now < self._next_recovery_at:
+                    return np.empty((0, 2), dtype=float)
+                self._next_recovery_at = now + self.recovery_interval_s
 
             self.scans_since_alignment += 1
             must_align = (
-                self.status in ("localising", "aligning")
+                recovering
+                or self.status in ("localising", "aligning")
                 or self.force_alignment
                 or self.scans_since_alignment >= 10
             )
@@ -347,35 +416,24 @@ class SceneCalibration:
                 residual = float(np.median(dist)) if len(dist) else 999.0
                 must_align = residual > self.max_alignment_error
 
+            if must_align and not recovering and self._failing_since is not None:
+                # Already failing: retry at a limited rate (CPU on the Pi).
+                if now < self._next_retry_at:
+                    return np.empty((0, 2), dtype=float)
+                self._next_retry_at = now + self.retry_interval_s
+
             if must_align:
                 estimate = self._icp(arr)
                 self.scans_since_alignment = 0
-                if estimate is None:
-                    self.drift_count += 1
-                    self.force_alignment = True
-                    self.status = "aligning"
-                    self.reason = (
-                        "Sensor pose not yet confirmed against the saved room map. "
-                        f"Alignment attempt {self.drift_count}/15; visitor triggers are paused."
-                    )
-                    if self.drift_count >= 15:
-                        self.status = "recalibration_required"
-                        self.reason = (
-                            "Sensor could not be localised against the saved room map. "
-                            "Check sensor visibility/mounting and perform installer recalibration. "
-                            "Existing zones have been preserved."
-                        )
+                # Require both a low residual and a useful proportion of
+                # reference overlap before committing the new transform.
+                if (estimate is None
+                        or estimate[2] > self.max_alignment_error
+                        or estimate[3] < 0.30):
+                    self._alignment_failed(now, recovering)
                     return np.empty((0, 2), dtype=float)
 
                 angle, translation, error, overlap = estimate
-                # Require both a low residual and a useful proportion of
-                # reference overlap before committing the new transform.
-                if error > self.max_alignment_error or overlap < 0.30:
-                    self.drift_count += 1
-                    self.status = "aligning"
-                    self.force_alignment = True
-                    self.reason = "Sensor alignment confidence is insufficient; visitor triggers remain paused."
-                    return np.empty((0, 2), dtype=float)
 
                 new_translation = np.asarray(translation, dtype=float)
                 # Persist only when the pose was (re)established or has moved
@@ -387,6 +445,9 @@ class SceneCalibration:
                     or float(np.linalg.norm(new_translation - self.translation)) > 0.02
                 )
                 was_ready = self.status == "ready"
+                if recovering:
+                    log.info("Sensor localised against the saved room map again; visitor tracking resumed.")
+                self._failing_since = None
                 self.rotation = float(angle)
                 self.translation = new_translation
                 self.alignment_error = float(error)

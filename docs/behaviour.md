@@ -67,6 +67,25 @@ damaged calibration file makes ADM report "recalibration required" (FR8).
 
 Tests: `tests/test_brief_features.py::TestRecoverableConfiguration`.
 
+## Room map and sensor disturbance (FR7, FR8, FR12)
+
+ADM keeps checking the live scan against the site's saved room map. While
+the match fails, visitor triggers are paused (status "aligning"); idle
+content keeps playing. A brief disturbance, such as the sensor being touched,
+lifted or adjusted, clears by itself. Only if the match keeps failing for
+15 s (`CALIBRATION_LOST_AFTER_S`) does ADM report "recalibration required"
+(FR8). Even then it re-checks every 3 s (`CALIBRATION_RECOVERY_INTERVAL_S`)
+and resumes by itself as soon as the room matches again. While failing,
+alignment is retried at most twice a second to protect the Pi's processor.
+
+If the sensor has been moved for good (new position, height or room):
+Display Monitor, LiDAR Scan, **Replace Room Map**, then **Start Initial Room
+Calibration** with the room empty. The old map is kept as
+`calibration.json.replaced-<time>`; zones are not changed, so check them in
+Zone View afterwards. **Realign** is for a sensor nudged within the same room.
+
+Tests: `tests/test_calibration_robustness.py`.
+
 ## Logging (FR13)
 
 - Application log: console (`journalctl -u adm-display`) and

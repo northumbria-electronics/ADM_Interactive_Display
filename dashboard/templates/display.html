@@ -80,6 +80,14 @@
                         <button id="calibrationRealign" class="dm-action-button" type="button" disabled>Realign Sensor</button>
                     </div>
 
+                    <div class="dm-calibration-card">
+                        <div>
+                            <strong>Replace Room Map</strong>
+                            <p class="dm-muted">If the sensor has been moved for good (a new position, height or room), set the saved room map aside and run initial room calibration again. The old map is kept; zones are not changed.</p>
+                        </div>
+                        <button id="calibrationReplace" class="dm-action-button" type="button" disabled>Replace Room Map</button>
+                    </div>
+
                     <div class="dm-calibration-progress" aria-live="polite">
                         <strong>Calibration progress</strong>
                         <p id="calibrationSummary" class="dm-muted">Waiting for ADM calibration status…</p>

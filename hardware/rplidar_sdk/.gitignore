@@ -3,6 +3,8 @@
 *.user
 *.aps
 obj
+# output/ is NOT ignored: it holds the prebuilt LiDAR bridge ADM runs
+# (adm_lidar_bridge, libsl_lidar_sdk.a, ultra_simple).
 *.ipch
 *.sdf
 sdk/obj

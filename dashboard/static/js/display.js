@@ -108,6 +108,10 @@
                 ? "Room Map Already Saved"
                 : captureStarted ? "Initial Calibration Running" : "Start Initial Room Calibration";
         }
+        const replaceButton = $("calibrationReplace");
+        if (replaceButton) {
+            replaceButton.disabled = !available || !hasReference || calibrationRequestActive || captureStarted;
+        }
         if (realignButton) {
             realignButton.disabled = !available || !hasReference || busy;
             realignButton.textContent = calibrationStatus === "ready"
@@ -152,6 +156,7 @@
             if (summary) summary.textContent = "Unable to retrieve calibration status. Check that ADM is running.";
             if ($("calibrationInitialStart")) $("calibrationInitialStart").disabled = true;
             if ($("calibrationRealign")) $("calibrationRealign").disabled = true;
+            if ($("calibrationReplace")) $("calibrationReplace").disabled = true;
             console.warn("ADM calibration status unavailable:", error);
         }
     }
@@ -163,6 +168,7 @@
         calibrationRequestActive = true;
         if ($("calibrationInitialStart")) $("calibrationInitialStart").disabled = true;
         if ($("calibrationRealign")) $("calibrationRealign").disabled = true;
+        if ($("calibrationReplace")) $("calibrationReplace").disabled = true;
         const summary = $("calibrationSummary");
         if (summary) summary.textContent = "Sending calibration request…";
         let failure = null;
@@ -200,6 +206,13 @@
         postCalibration(
             "/api/display/calibration/realign",
             "Realign the LiDAR sensor against the saved room reference map? This updates the sensor pose only. It will not replace the reference map or change zone polygons."
+        );
+    });
+
+    $("calibrationReplace")?.addEventListener("click", () => {
+        postCalibration(
+            "/api/display/calibration/replace",
+            "Replace this site's room map? Use this only if the sensor has been moved for good (new position, height or room). The current map is kept as a backup and zones are not changed. Afterwards, clear the room and start initial room calibration."
         );
     });
 
