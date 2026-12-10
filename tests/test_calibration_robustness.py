@@ -92,19 +92,20 @@ class TestCalibrationRobustness(unittest.TestCase):
         self.assertTrue(path.exists())
 
     def test_replace_route(self):
-        from fastapi.testclient import TestClient
-        import dashboard.app as app_module
+        # Called directly (no HTTP test client, which needs an extra package
+        # that is not part of the installed requirements).
+        from fastapi import HTTPException
+        from dashboard import display_routes
         from dashboard.runtime import runtime_manager
-        app_module.app.router.on_startup.clear()
-        app_module.app.router.on_shutdown.clear()
-        client = TestClient(app_module.app)
         fake = MagicMock(running=True, scene_calibration=self.cal)
         with patch.object(runtime_manager, "application", fake):
-            response = client.post("/api/display/calibration/replace")
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["status"], "uncalibrated")
+            result = display_routes.replace_room_map()
+        self.assertTrue(result["success"])
+        self.assertEqual(result["status"], "uncalibrated")
         with patch.object(runtime_manager, "application", None):
-            self.assertEqual(client.post("/api/display/calibration/replace").status_code, 409)
+            with self.assertRaises(HTTPException) as caught:
+                display_routes.replace_room_map()
+        self.assertEqual(caught.exception.status_code, 409)
 
 
 if __name__ == "__main__":

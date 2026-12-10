@@ -19,7 +19,13 @@ from zones.zone_manager import ZoneManager
 
 def temp_sites():
     tmp = Path(tempfile.mkdtemp())
-    shutil.copytree(settings.SITES_DIR / "default_site", tmp / "default_site")
+    # Copy only the site's own files: an installed system also holds
+    # last-good copies (.good) and other device files that would change
+    # what these tests exercise.
+    shutil.copytree(
+        settings.SITES_DIR / "default_site", tmp / "default_site",
+        ignore=shutil.ignore_patterns("*.good", "*.damaged-*", "*.replaced-*", "calibration*"),
+    )
     return tmp
 
 

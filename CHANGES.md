@@ -117,6 +117,18 @@ not find its system partition. `install_kiosk.sh` and
 `install_adm_hotspot.sh` now `sync` straight after changing boot files.
 `SETUP.md` troubleshooting explains the symptom and the fix.
 
+## Tests independent of the installed system
+
+Found when running the tests on the Pi after updating (2 failed, 70 passed):
+- `test_no_good_copy_still_starts` copied the device's real `default_site`,
+  which on a used system contains last-good copies (`.good`), so recovery
+  correctly used them and the test's expected warning never came. The test
+  helper now copies only the site's own files.
+- `test_replace_route` used FastAPI's HTTP test client, which needs a package
+  that is not in the installed requirements; it now calls the route directly.
+Both failures were test problems, not software faults. Verified with a copy of
+the Pi's conditions (backup files present, no HTTP client package): 73 passed.
+
 ## Calibration robustness and Replace Room Map (FR7, FR8, FR12)
 
 Found on the hardware: after the sensor was adjusted, LiDAR Scan reported
