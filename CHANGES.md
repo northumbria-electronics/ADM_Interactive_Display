@@ -117,6 +117,68 @@ not find its system partition. `install_kiosk.sh` and
 `install_adm_hotspot.sh` now `sync` straight after changing boot files.
 `SETUP.md` troubleshooting explains the symptom and the fix.
 
+## Leg-height detection (sensor at knee height, DEC-017)
+
+Found on site after the phantom fix: with the sensor at knee height, only
+the zone nearest the sensor triggered, and erratically; further out, a
+visitor appeared as one or two stray points. At knee height the sensor sees
+two legs, which are often more than 0.20 m apart mid-stride, so they were
+split into two small shapes that did not count as a person, worse with
+distance as the points spread out.
+
+Simulated lecture room, leg-height visitor, three zones at about 1.6, 2.4
+and 3.2 m, three walk-throughs, plus 60 s of empty room first:
+
+| Settings | Tracked in zone 1 / 2 / 3 | Entries (3 passes) | Phantoms |
+|---|---|---|---|
+| previous (join 0.20 m, width 0.20 m) | 100% / 28% / 6% | 3 / 3 / 0 | 0 |
+| **join 0.35 m, width 0.10 m, 3 points (adopted)** | 100% / 100% / 100% | 3 / 3 / 3 | 0 |
+| join 0.45 m, width 0.10 m, 2 points | 100% / 100% / 100% | 3 / 3 / 3 | 14 |
+| join 0.35 m, width 0.10 m, 2 points | 100% / 100% / 75% (one seed) | 3 / 3 / 3 | 4 |
+
+Adopted on three random seeds (all 3 / 3 / 3 entries, 0 phantoms):
+`CLUSTER_DISTANCE_THRESHOLD_M` 0.20 to 0.35 and `PERSON_MIN_WIDTH_M` 0.20 to
+0.10; `CLUSTER_MIN_POINTS` stays 3 (2 let noise pairs through). Two visitors
+walking side by side 0.8 m apart stay separate; two people closer than about
+0.5 m may be seen as one (the zone is occupied either way). Test:
+`tests/test_classroom_scene.py::test_leg_height_visitor_triggers_a_zone_3_m_away`
+(fails with the previous settings).
+
+## Phantom visitors and alignment in real rooms
+
+Found on site in a lecture room: with the room empty, Zone Tracking showed
+10 to 12 "visitor" tracks at fixed spots, and zones 2 and 3 triggered (2 in
+3 minutes, about 40 an hour). Reproduced with a simulated lecture room
+(walls, rows of thin seat legs, the C1's 0.72 degree resolution and a random
+angular offset per rotation), which also exposed a second fault.
+
+- **Alignment fault:** the alignment check never tried "the sensor has not
+  moved". It started from the centres of mass of the scan and the map, which
+  differ when the sensor is near a wall, and converged to a wrong pose, so a
+  correctly calibrated sensor could be reported as not localised. It now
+  refines from the current pose first and accepts it only for a small
+  correction (up to 0.5 m and 20 degrees); otherwise the global search runs
+  as before, so a genuinely different scene stays flagged.
+- **Phantom visitors:** thin legs are hit on only some scans; the map kept a
+  spot only if seen in 6 of 10 scans, so legs were left out and then
+  appeared as visitors. The map now uses 30 scans (about 3 s) and keeps spots
+  seen in at least 30% of them (`CALIBRATION_SCANS = 30`, new
+  `CALIBRATION_MIN_PRESENCE = 0.3`).
+
+Simulated lecture room, 3 minutes empty: confirmed visitor tracks 15 before,
+0 after (two random seeds); a visitor walking in is still detected and
+triggers the zone at the same moment (0.2 s after reaching its edge).
+
+Considered and not adopted: a wider background tolerance (0.13 to 0.20 m:
+15 to 14 phantoms, barely helps); requiring 0.25 m of movement to confirm a
+track (15 to 10 alone; it also stops very slow visitors, under about
+0.1 m/s, from being detected, against the brief's "regardless of mobility").
+`TRACK_CONFIRMATION_DISPLACEMENT_M` remains 0.08 and can be raised on a site
+that still shows phantoms, with that trade-off.
+
+Existing room maps were built with the old rule: use **Replace Room Map**
+and calibrate again after updating. Tests: `tests/test_classroom_scene.py`.
+
 ## Tests independent of the installed system
 
 Found when running the tests on the Pi after updating (2 failed, 70 passed):

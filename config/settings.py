@@ -110,7 +110,11 @@ LIDAR_MAX_ANGLE_DEG = 180.0
 # DETECTION CONFIGURATION
 # ============================================================
 
-CLUSTER_DISTANCE_THRESHOLD_M = 0.20
+# Sensor at knee height (DEC-017) sees a visitor as two legs, often more
+# than 0.20 m apart mid-stride; 0.35 m joins them into one shape. Two people
+# closer than about 0.5 m may be seen as one. (0.45 m merged seat legs into
+# phantom visitors in testing.)
+CLUSTER_DISTANCE_THRESHOLD_M = 0.35
 
 CLUSTER_MIN_POINTS = 3
 CLUSTER_MAX_POINTS = 100
@@ -133,7 +137,8 @@ TRACK_CONFIRMATION_WINDOW_S = 2.5
 
 TRACK_MIN_CONFIDENCE = 0.30
 
-PERSON_MIN_WIDTH_M = 0.20
+# A single leg can be about 0.10 m across at range (children too).
+PERSON_MIN_WIDTH_M = 0.10
 PERSON_MAX_WIDTH_M = 1.00
 
 PERSON_MIN_MOVEMENT_SPEED_MPS = 0.05
@@ -144,10 +149,14 @@ PERSON_MIN_MOVEMENT_SPEED_MPS = 0.05
 TRACK_VELOCITY_SMOOTHING = 0.4
 
 # Site-specific static-scene calibration and sensor-pose recovery.
-CALIBRATION_SCANS = 10
+CALIBRATION_SCANS = 30
 CALIBRATION_GRID_M = 0.08
 CALIBRATION_STATIC_RADIUS_M = 0.13
 CALIBRATION_MAX_ALIGNMENT_ERROR_M = 0.22
+
+# Share of calibration scans in which a spot must appear to become part of
+# the room map (thin chair/desk legs are only hit on some scans).
+CALIBRATION_MIN_PRESENCE = 0.3
 
 # Alignment must keep failing for this long before the system gives up and
 # reports "recalibration required" (a brief disturbance, such as the sensor

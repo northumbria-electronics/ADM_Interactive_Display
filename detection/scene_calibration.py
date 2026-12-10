@@ -28,6 +28,10 @@ class SceneCalibration:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.lock = threading.RLock()
         self.required_scans = int(getattr(settings, "CALIBRATION_SCANS", 10))
+        # Share of calibration scans in which a spot must be seen to become
+        # part of the room map. Thin objects (chair and desk legs) are hit on
+        # only some scans; leaving them out makes them appear as visitors.
+        self.min_presence = float(getattr(settings, "CALIBRATION_MIN_PRESENCE", 0.6))
         self.cell = float(getattr(settings, "CALIBRATION_GRID_M", 0.08))
         self.static_radius = float(getattr(settings, "CALIBRATION_STATIC_RADIUS_M", 0.13))
         self.max_alignment_error = float(getattr(settings, "CALIBRATION_MAX_ALIGNMENT_ERROR_M", 0.22))
@@ -104,14 +108,25 @@ class SceneCalibration:
     def _icp(self, points: np.ndarray):
         if len(points) < 30 or len(self.reference) < 30:
             return None
-        # Start from centroid translation; the current sensor orientation is
-        # usually close to its previous mounting orientation.
+        # First try the current pose: the sensor has usually not moved, and a
+        # global search started from centroids can converge to a wrong pose in
+        # rooms where the sensor is near a wall (the scan's and the map's
+        # centres of mass differ).
+        start_t = np.asarray(self.translation, dtype=float)
+        result = self._refine(points, self.rotation, start_t)
+        if result is not None:
+            # Accept only a small correction: a large jump from the current
+            # pose (e.g. one wall slid along another) is not trustworthy here
+            # and is left to the global search below.
+            turn = abs(math.remainder(float(result[0]) - self.rotation, 2 * math.pi))
+            shift = float(np.linalg.norm(np.asarray(result[1]) - start_t))
+            if turn <= math.radians(20) and shift <= 0.5:
+                return result
+        # Global search for a sensor that has been moved or turned.
         src0 = points[::max(1, len(points)//140)]
         ref0 = self.reference[::max(1, len(self.reference)//1600)]
         best = None
-        # The sensor may have been remounted with a substantially different
-        # heading. Coarse 15-degree hypotheses cover the full circle; ICP
-        # refines the best candidate below.
+        # Coarse 15-degree hypotheses cover the full circle; refinement below.
         for deg in range(-180, 180, 15):
             a = math.radians(deg)
             c, s = math.cos(a), math.sin(a)
@@ -124,6 +139,11 @@ class SceneCalibration:
             if best is None or err < best[0]:
                 best = (err, a, t)
         _, angle, trans = best
+        return self._refine(points, angle, trans)
+
+    def _refine(self, points: np.ndarray, angle: float, trans: np.ndarray):
+        """Iterative closest point from a starting pose; None if it does not fit."""
+        trans = np.asarray(trans, dtype=float)
         for _ in range(8):
             moved = self._transform(points, angle, trans)
             src, dst, distances = self._nearest(moved, self.reference)
@@ -354,7 +374,7 @@ class SceneCalibration:
                     if key not in seen:
                         counts.setdefault(key, []).append(p)
                         seen.add(key)
-            threshold = max(6, math.ceil(self.required_scans * 0.60))
+            threshold = max(3, math.ceil(self.required_scans * self.min_presence))
             cells = [np.mean(v, axis=0) for v in counts.values() if len(v) >= threshold]
             if len(cells) < 30:
                 self.samples.clear()

@@ -84,7 +84,14 @@ Calibration** with the room empty. The old map is kept as
 `calibration.json.replaced-<time>`; zones are not changed, so check them in
 Zone View afterwards. **Realign** is for a sensor nudged within the same room.
 
-Tests: `tests/test_calibration_robustness.py`.
+The room map is built from 30 clear-room scans (`CALIBRATION_SCANS`), and a
+spot becomes part of the map if it appears in at least 30% of them
+(`CALIBRATION_MIN_PRESENCE`). Thin objects such as chair and desk legs are
+hit on only some scans; a stricter rule left them out of the map, and they
+then appeared as visitor tracks. When checking alignment, the current pose
+is tried first (a small correction only), before a full search.
+
+Tests: `tests/test_calibration_robustness.py`, `tests/test_classroom_scene.py`.
 
 ## Logging (FR13)
 

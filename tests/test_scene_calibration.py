@@ -29,7 +29,7 @@ class TestSceneCalibration(unittest.TestCase):
         then localise against the new map."""
         cal = SceneCalibration(site_id)
         cal.start_initial_calibration()
-        for _ in range(10):
+        for _ in range(cal.required_scans):
             cal.observe(self.room, scene_clear=True)
         self.assertEqual(cal.get_status()["status"], "localising")
         cal.process_points(self.room)
@@ -84,7 +84,7 @@ class TestSceneCalibration(unittest.TestCase):
 
     def test_scans_are_ignored_until_capture_is_explicitly_started(self):
         cal = SceneCalibration("museum_idle")
-        for _ in range(10):
+        for _ in range(cal.required_scans):
             cal.observe(self.room, scene_clear=True)
         self.assertEqual(cal.get_status()["status"], "uncalibrated")
         self.assertEqual(cal.get_status()["reference_points"], 0)

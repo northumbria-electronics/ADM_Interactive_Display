@@ -198,7 +198,7 @@
     $("calibrationInitialStart")?.addEventListener("click", () => {
         postCalibration(
             "/api/display/calibration/initial/start",
-            "Start initial room calibration for this site? The room must be empty. Ten clear-room scans will be collected to create the permanent reference map. Existing zone polygons will not be changed."
+            "Start initial room calibration for this site? The room must be empty. Thirty clear-room scans (about 3 seconds) will be collected to create the permanent reference map; stay out of the sensor’s view until it finishes. Existing zone polygons will not be changed."
         );
     });
 

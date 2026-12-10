@@ -206,6 +206,12 @@ demand.
   Map** with nobody near it. If it was moved for good (new height, position or
   room), click **Replace Room Map**, then **Start Initial Room Calibration**
   with the room empty, and check the zones in Zone View.
+- **Visitor tracks appear in an empty room, or a zone triggers by itself:**
+  usually fixed objects (chair or desk legs) that were not in the room map.
+  After updating to this version, click **Replace Room Map** and calibrate
+  again (30 scans, about 3 s, with nobody in view). Keep zones at least
+  0.4 m clear of walls, desks and seating. Check with the room empty:
+  `python tools/measurements.py false-triggers --from "…" --to "…"`.
 - **Mount the sensor at about 0.5 to 0.9 m, level.** On the floor it sees
   ankles and furniture legs rather than people, so detection is unreliable
   and furniture appears as visitor tracks.

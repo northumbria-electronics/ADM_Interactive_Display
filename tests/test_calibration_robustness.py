@@ -37,7 +37,7 @@ class TestCalibrationRobustness(unittest.TestCase):
         self.rng = np.random.default_rng(3)
         self.cal = sc.SceneCalibration("site")
         self.cal.start_initial_calibration()
-        for _ in range(10):
+        for _ in range(self.cal.required_scans):
             self.cal.observe(self.room)
         self.cal.process_points(self.room)
         self.assertEqual(self.cal.get_status()["status"], "ready")
@@ -87,7 +87,7 @@ class TestCalibrationRobustness(unittest.TestCase):
         self.assertFalse(path.exists())
         self.assertEqual(len(list(path.parent.glob("calibration.json.replaced-*"))), 1)
         self.cal.start_initial_calibration()  # no longer refused
-        for _ in range(10):
+        for _ in range(self.cal.required_scans):
             self.cal.observe(self.room)
         self.assertTrue(path.exists())
 
