@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}Display Monitor | ADM Display{% endblock %}
+{% block page_heading %}Display Monitor{% endblock %}
+{% block page_description %}Installer preview, room visualisation and ADM playback diagnostics{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', path='/css/display.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="dm-shell" id="displayMonitor">
+    <aside class="dm-view-nav" aria-label="Display monitor views">
+        <div class="dm-nav-title">DISPLAY VIEWS</div>
+        <button class="dm-view-button active" data-view="hdmi" type="button">
+            <span class="dm-view-icon">▣</span><span><strong>HDMI Output</strong><small>Connection & output</small></span>
+        </button>
+        <button class="dm-view-button" data-view="lidar" type="button">
+            <span class="dm-view-icon">◎</span><span><strong>LiDAR Scan</strong><small>Live room scan</small></span>
+        </button>
+        <button class="dm-view-button" data-view="zones" type="button">
+            <span class="dm-view-icon">⬡</span><span><strong>Zone View</strong><small>Configured boundaries</small></span>
+        </button>
+        <button class="dm-view-button" data-view="tracking" type="button">
+            <span class="dm-view-icon">⌖</span><span><strong>Zone Tracking</strong><small>Visitor movement</small></span>
+        </button>
+        <button class="dm-view-button" data-view="video" type="button">
+            <span class="dm-view-icon">▶</span><span><strong>Video Playback</strong><small>Current ADM media</small></span>
+        </button>
+        <button class="dm-view-button" data-view="ads" type="button">
+            <span class="dm-view-icon">◷</span><span><strong>Ad Preview</strong><small>Playback diagnostics</small></span>
+        </button>
+        <div class="dm-nav-foot">
+            <span class="dm-live-dot"></span>
+            <span>Installer preview</span>
+        </div>
+    </aside>
+
+    <section class="dm-main-column">
+        <section class="dm-workspace-card">
+            <header class="dm-workspace-header">
+                <div>
+                    <div class="dm-eyebrow">INSTALLATION TESTING</div>
+                    <h2 id="dmViewTitle">HDMI Output</h2>
+                    <p id="dmViewDescription">Check the Raspberry Pi display connection and ADM output state.</p>
+                </div>
+                <div class="dm-workspace-actions">
+                    <span id="dmViewStatus" class="dm-status">Checking</span>
+                    <button id="dmFullscreen" class="dm-action-button" type="button" title="Expand visualisation">⛶ Full screen</button>
+                </div>
+            </header>
+
+            <div class="dm-visual-stage" id="dmVisualStage">
+                <section class="dm-view-panel active" data-panel="hdmi">
+                    <div class="dm-info-grid">
+                        <article class="dm-info-tile"><span>HDMI connection</span><strong id="hdmiState">Checking</strong></article>
+                        <article class="dm-info-tile"><span>ADM runtime</span><strong id="runtimeState">Checking</strong></article>
+                        <article class="dm-info-tile"><span>Playback state</span><strong id="playbackState">Checking</strong></article>
+                        <article class="dm-info-tile"><span>Output mode</span><strong id="outputMode">—</strong></article>
+                    </div>
+                    <h3 class="dm-subheading">Detected display connectors</h3>
+                    <div id="hdmiConnectors" class="dm-connector-list">Waiting for display status…</div>
+                    <p id="hdmiNote" class="dm-muted"></p>
+                </section>
+
+                <section class="dm-view-panel" data-panel="lidar" hidden>
+                    <div class="dm-calibration-card">
+                        <div>
+                            <strong>Initial Room Calibration</strong>
+                            <p class="dm-muted">Capture ten clear-room LiDAR scans to create this site's permanent XY reference map.</p>
+                        </div>
+                        <button id="calibrationInitialStart" class="dm-action-button" type="button">Start Initial Room Calibration</button>
+                    </div>
+
+                    <div class="dm-calibration-card">
+                        <div>
+                            <strong>Sensor Realignment</strong>
+                            <p class="dm-muted">Compare the live scan with the saved room map and estimate the sensor's current pose. This does not replace the room map or zone coordinates.</p>
+                        </div>
+                        <button id="calibrationRealign" class="dm-action-button" type="button" disabled>Realign Sensor</button>
+                    </div>
+
+                    <div class="dm-calibration-progress" aria-live="polite">
+                        <strong>Calibration progress</strong>
+                        <p id="calibrationSummary" class="dm-muted">Waiting for ADM calibration status…</p>
+                        <div class="dm-calibration-progress-track">
+                            <div id="calibrationProgressBar" class="dm-calibration-progress-fill" style="width:0%"></div>
+                        </div>
+                        <p id="calibrationProgressText" class="dm-muted">0 / 10 scans</p>
+                    </div>
+
+                    <section id="calibrationMapPanel" class="dm-calibration-map" hidden>
+                        <div>
+                            <strong>Saved Room Reference Map</strong>
+                            <p class="dm-muted">Visual preview generated from the saved numerical XY reference points.</p>
+                        </div>
+                        <img id="calibrationMapImage" alt="Saved LiDAR room reference map" hidden>
+                        <p id="calibrationMapMessage" class="dm-muted">The room map preview will appear after successful initial calibration.</p>
+                    </section>
+
+                    <p class="dm-muted">Before starting initial calibration, ensure the complete detection area is empty. If a visitor or foreground object is detected during capture, the scan collection is reset. Visitor tracking and zone triggers remain blocked until the saved map has been checked and sensor localisation succeeds.</p>
+
+                    <div class="dm-empty-state">
+                        <div class="dm-large-symbol">◎</div>
+                        <h3>Live LiDAR scan</h3>
+                        <p>The live scan renderer is available in the dedicated LiDAR Monitor. Open it to inspect current sensor points and health.</p>
+                        <a class="dm-action-button" href="/lidar">Open LiDAR Monitor</a>
+                    </div>
+                </section>
+
+                <section class="dm-view-panel" data-panel="zones" hidden>
+                    <div class="dm-empty-state"><div class="dm-large-symbol">⬡</div><h3>Site zone visualisation</h3><p>This workspace will render the selected site's configured room geometry, zone polygons and calculated buffer regions.</p><span class="dm-integration-label">Awaiting zone geometry feed · Site configuration remains authoritative</span></div>
+                </section>
+
+                <section class="dm-view-panel" data-panel="tracking" hidden>
+                    <div class="dm-empty-state"><div class="dm-large-symbol">⌖</div><h3>Visitor tracking</h3><p>Detected visitor positions, track identifiers, zone entry and exit events will be displayed here.</p><span class="dm-integration-label">Awaiting live tracking feed · No fabricated visitor positions</span></div>
+                </section>
+
+                <section class="dm-view-panel" data-panel="video" hidden>
+                    <div class="dm-video-focus">
+                        <div class="dm-video-copy"><div class="dm-large-symbol">▶</div><h3>ADM video playback</h3><p>The persistent Video Output panel below shows the browser preview when an active MP4 is available.</p><p class="dm-muted">This browser preview is separate from the HDMI pipeline and is not frame-synchronised.</p></div>
+                    </div>
+                </section>
+
+                <section class="dm-view-panel" data-panel="ads" hidden>
+                    <div class="dm-empty-state">
+                        <div class="dm-large-symbol">◷</div>
+                        <h3>Advertisement playback diagnostics</h3>
+                        <p>Scheduled advertisements and visitor-triggered playback are identified separately.</p>
+                        <div class="dm-ad-details">
+                            <span>Event type<strong id="eventType">—</strong></span>
+                            <span>Advertisement<strong id="adName">—</strong></span>
+                            <span>Media<strong id="mediaName">—</strong></span>
+                            <span>Zone<strong id="zoneName">—</strong></span>
+                            <span>Visitor track<strong id="trackId">—</strong></span>
+                            <span>Schedule<strong id="adSchedule">—</strong></span>
+                            <span>Next scheduled run<strong id="adNextRun">—</strong></span>
+                        </div>
+                        <div class="dm-ad-details">
+                            <span>Playback started<strong id="adStartedCount">0</strong></span>
+                            <span>Playback completed<strong id="adCompletedCount">0</strong></span>
+                            <span>Playback failed<strong id="adFailedCount">0</strong></span>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </section>
+
+        <section class="dm-video-card" aria-label="Persistent video output">
+            <header class="dm-video-header">
+                <div><div class="dm-eyebrow">ALWAYS VISIBLE</div><h2>Video Output</h2><p>Browser preview of the active ADM media item</p></div>
+                <span id="previewState" class="dm-status">Waiting</span>
+            </header>
+            <div class="dm-video-frame">
+                <div id="previewPlaceholder" class="dm-video-placeholder"><span class="dm-play-symbol">▶</span><strong>No active video</strong><small>The preview will appear when ADM reports an available MP4.</small></div>
+                <video id="admBrowserPreview" class="dm-video" controls muted playsinline preload="metadata" hidden></video>
+            </div>
+            <div class="dm-video-meta"><span>Media: <strong id="videoMediaName">—</strong></span><span>Event: <strong id="videoEventType">—</strong></span><span>Zone: <strong id="videoZoneName">—</strong></span><span>Visitor track: <strong id="videoTrackId">—</strong></span></div>
+            <p class="dm-disclaimer">This is an installer browser preview of the current ADM media request. It is separate from the public display player and is not frame-synchronised with physical HDMI output.</p>
+        </section>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', path='/js/display.js') }}"></script>
+<script src="{{ url_for('static', path='/js/display_lidar.js') }}"></script>
+<script src="{{ url_for('static', path='/js/display_scene.js') }}"></script>
+{% endblock %}

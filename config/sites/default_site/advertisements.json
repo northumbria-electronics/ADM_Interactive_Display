@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "site_id": "default_site",
+  "advertisements": [
+    {
+      "id": "a36fec1c-28ba-4303-aa01-304ba769fc57",
+      "name": "event",
+      "media_filename": "stationary.jpeg",
+      "media_type": "image",
+      "enabled": true,
+      "schedule_mode": "interval",
+      "weekdays": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri"
+      ],
+      "start_time": "09:00",
+      "end_time": "18:00",
+      "interval_minutes": 3,
+      "times": [],
+      "start_date": "2026-11-24",
+      "end_date": "2026-11-28",
+      "image_duration_seconds": 30,
+      "priority": 100
+    }
+  ]
+}

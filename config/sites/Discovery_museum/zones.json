@@ -1,0 +1,41 @@
+{
+    "site_id": "Discovery_museum",
+    "coordinate_frame": "laser",
+    "zones": {
+        "1": {
+            "name": "zone1",
+            "enabled": true,
+            "color": "#e05252",
+            "buffer_distance_m": 0.2,
+            "media": {
+                "filename": "zone1.mp4",
+                "type": "video"
+            },
+            "video_path": "/home/adm_display/ADM_Display_review/ADM_Display/videos/zone1.mp4",
+            "priority": 1,
+            "playback_priority": 1,
+            "points": [
+                [
+                    -1.19,
+                    0.412
+                ],
+                [
+                    -1.113,
+                    -0.3
+                ],
+                [
+                    -0.575,
+                    -0.185
+                ],
+                [
+                    -0.825,
+                    0.546
+                ],
+                [
+                    -1.209,
+                    0.45
+                ]
+            ]
+        }
+    }
+}

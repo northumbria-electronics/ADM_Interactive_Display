@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+{% block title %}Zone Editor | ADM Display{% endblock %}
+{% block page_heading %}Zone Configuration{% endblock %}
+{% block page_description %}Configure site-specific polygon detection zones{% endblock %}
+
+{% block extra_css %}
+<style>
+    .zone-layout { display:grid; grid-template-columns:minmax(0, 1.7fr) minmax(280px, .9fr); gap:18px; }
+    .zone-card { background:var(--card-bg, #14212b); border:1px solid var(--border-color, #263845); border-radius:10px; padding:18px; min-width:0; }
+    .zone-toolbar, .zone-actions, .zone-meta { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .zone-toolbar { justify-content:space-between; }
+    .zone-canvas-wrap { position:relative; margin-top:14px; background:#08121a; border:1px solid #263845; border-radius:8px; overflow:hidden; }
+    #zoneCanvas { display:block; width:100%; height:520px; cursor:crosshair; touch-action:pan-y; }
+    .zone-hint { color:#9fb0bc; font-size:13px; margin-top:10px; line-height:1.5; }
+    .zone-status { min-height:22px; margin-top:10px; font-size:13px; color:#9fb0bc; }
+    .zone-status.error { color:#ff8f8f; } .zone-status.success { color:#7bdba3; }
+    .zone-field { margin:12px 0; }
+    .zone-field label { display:block; font-size:13px; margin-bottom:6px; color:#c8d3dc; }
+    .zone-field input, .zone-field select { width:100%; box-sizing:border-box; padding:10px 11px; border-radius:6px; border:1px solid #354957; background:#0c1821; color:#eef4f7; }
+    .zone-check { display:flex; align-items:center; gap:8px; margin:12px 0; color:#d4dfe5; font-size:13px; }
+    .zone-list { display:flex; flex-direction:column; gap:8px; margin-top:12px; }
+    .zone-list-item { display:flex; align-items:center; justify-content:space-between; gap:8px; border:1px solid #2b3d49; border-radius:7px; padding:10px; cursor:pointer; background:#0e1a23; color:#eaf0f4; text-align:left; width:100%; }
+    .zone-list-item.selected { border:2px solid #56a9e8; background:#17364a; box-shadow:0 0 0 2px rgba(86,169,232,.16); }
+    .zone-list-item:focus-visible { outline:2px solid #8ac8f4; outline-offset:2px; }
+    .zone-list-item:active { transform:scale(.995); }
+    .zone-selection-label { flex:none; color:#8fe0b1; font-size:11px; font-weight:800; letter-spacing:.04em; padding:5px 7px; border:1px solid #367e5b; border-radius:5px; background:#123326; }
+    .zone-list-item small { display:block; color:#9fb0bc; margin-top:3px; }
+    .zone-dot { width:10px; height:10px; border-radius:50%; flex:none; display:inline-block; margin-right:8px; }
+    .zone-btn { border:1px solid #405563; border-radius:6px; padding:9px 12px; background:#203442; color:#eef4f7; cursor:pointer; }
+    .zone-btn.primary { background:#1769a6; border-color:#267fbe; }
+    .zone-btn.danger { background:#512c31; border-color:#87434b; }
+    .zone-btn:disabled { opacity:.45; cursor:not-allowed; }
+    .zone-btn:active:not(:disabled) { transform:translateY(1px); filter:brightness(1.15); }
+    .zone-btn:focus-visible { outline:2px solid #8ac8f4; outline-offset:2px; }
+    #saveZoneButton.is-saving { background:#465967; border-color:#6b8291; cursor:wait; }
+    .zone-section-title { font-size:16px; margin:0 0 12px; color:#eef4f7; }
+    .zone-divider { border:0; border-top:1px solid #2b3d49; margin:16px 0; }
+    .zone-small { color:#9fb0bc; font-size:12px; }
+    .scan-live { color:#7bdba3; }
+    .scan-offline { color:#ffbd78; }
+    .scan-toolbar { margin-top:10px; display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+    .scan-legend { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+    .legend-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; vertical-align:middle; }
+    .zone-media-assignment { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px; border:1px solid #354957; border-radius:6px; background:#0c1821; color:#eef4f7; }
+    .zone-media-details { min-width:0; overflow-wrap:anywhere; }
+    .zone-media-details strong { display:block; font-size:13px; }
+    .zone-media-details small { display:block; color:#9fb0bc; margin-top:3px; }
+    .media-picker-modal { position:fixed; inset:0; z-index:1000; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(0,0,0,.72); }
+    .media-picker-modal[hidden] { display:none; }
+    .media-picker-panel { width:min(900px, 100%); max-height:min(80vh, 760px); overflow:auto; background:#14212b; border:1px solid #405563; border-radius:10px; padding:18px; box-shadow:0 18px 60px rgba(0,0,0,.45); }
+    .media-picker-header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+    .media-picker-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px; }
+    .media-picker-item { min-width:0; display:flex; flex-direction:column; gap:6px; padding:8px; text-align:left; color:#eef4f7; background:#0c1821; border:1px solid #354957; border-radius:7px; cursor:pointer; }
+    .media-picker-item:hover, .media-picker-item:focus-visible { border-color:#56a9e8; outline:none; }
+    .media-picker-item img, .media-picker-video { width:100%; height:105px; object-fit:cover; border-radius:4px; background:#08121a; }
+    .media-picker-video { display:flex; align-items:center; justify-content:center; color:#9fb0bc; font-weight:700; letter-spacing:1px; }
+    .media-picker-filename { overflow-wrap:anywhere; font-size:12px; }
+    .media-picker-item small { color:#9fb0bc; font-size:11px; }
+    @media(max-width:900px) { .zone-layout { grid-template-columns:1fr; } #zoneCanvas { height:420px; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-section">
+    <h2 class="section-title">Site-specific detection zones</h2>
+    <p class="section-description">Draw and manage polygon zones in the selected site's coordinate frame. Zone definitions are saved separately for each installation site.</p>
+</div>
+
+<div class="zone-card" style="margin-bottom:18px;">
+    <div class="zone-toolbar">
+        <div>
+            <strong>Installation site</strong>
+            <div class="zone-small" id="siteDescription">Loading site configuration…</div>
+        </div>
+        <div class="zone-actions">
+            <select id="siteSelect" aria-label="Select installation site" class="zone-btn"></select>
+            <button type="button" id="reloadZonesButton" class="zone-btn">Reload</button>
+        </div>
+    </div>
+    <div id="zoneStatus" class="zone-status" role="status" aria-live="polite"></div>
+</div>
+
+<div class="zone-layout">
+    <section class="zone-card">
+        <div class="zone-toolbar">
+            <div>
+                <h3 class="zone-section-title">Live room scan and polygon workspace</h3>
+                <div class="zone-small" id="coordinateInfo">Coordinate frame: loading…</div>
+            </div>
+            <div class="zone-actions">
+                <button type="button" id="drawZoneButton" class="zone-btn primary">Draw new zone</button>
+                <button type="button" id="finishDrawButton" class="zone-btn" disabled>Finish polygon</button>
+                <button type="button" id="cancelDrawButton" class="zone-btn" disabled>Cancel</button>
+            </div>
+        </div>
+        <div class="zone-canvas-wrap">
+            <canvas id="zoneCanvas" aria-label="Live LiDAR room scan with zone polygon drawing workspace"></canvas>
+        </div>
+        <div class="scan-toolbar">
+            <div class="scan-legend">
+                <span class="zone-small"><span class="legend-dot" style="background:#42e58b;"></span>Live LiDAR points</span>
+                <span class="zone-small"><span class="legend-dot" style="background:#ff6666;"></span>Sensor origin</span>
+                <span class="zone-small"><span class="legend-dot" style="background:#f2c14e;"></span>New polygon</span>
+            </div>
+            <div class="zone-actions">
+                <button type="button" id="zoomOutButton" class="zone-btn" aria-label="Zoom out">−</button>
+                <button type="button" id="zoomInButton" class="zone-btn" aria-label="Zoom in">+</button>
+                <button type="button" id="resetViewButton" class="zone-btn">Reset view</button>
+            </div>
+        </div>
+        <div class="zone-meta" style="margin-top:8px;">
+            <span class="zone-small" id="scanInfo">Checking LiDAR scan…</span>
+            <span class="zone-small" id="pointCount">No polygon being drawn</span>
+            <span class="zone-small">Units: metres</span>
+        </div>
+        <p class="zone-hint">
+            Start ADM and wait for the live room scan to appear. The green points use the same scan data and coordinate orientation as the LiDAR Monitor. Select <strong>Draw new zone</strong>, then click at least three points along the required room boundary. Click <strong>Finish polygon</strong>, enter the zone properties and save. Use the zoom controls to inspect the scan more closely.
+        </p>
+        <hr class="zone-divider">
+        <h3 class="zone-section-title">Configured zones</h3>
+        <div id="zoneList" class="zone-list"><div class="zone-small">Loading zones…</div></div>
+    </section>
+
+    <aside class="zone-card">
+        <h3 class="zone-section-title" id="formHeading">Zone properties</h3>
+        <form id="zoneForm">
+            <div class="zone-field">
+                <label for="zoneName">Zone name</label>
+                <input id="zoneName" name="name" type="text" maxlength="80" placeholder="e.g. Entrance zone" required>
+            </div>
+            <div class="zone-field">
+                <label for="zoneColor">Display colour</label>
+                <select id="zoneColor" name="color">
+                    <option value="#2585d8">Blue</option>
+                    <option value="#25a56a">Green</option>
+                    <option value="#e05252">Red</option>
+                    <option value="#d69a28">Amber</option>
+                    <option value="#9b72cf">Purple</option>
+                    <option value="#20a6a6">Teal</option>
+                </select>
+            </div>
+            <div class="zone-field">
+                <label for="zoneBuffer">Buffer distance (metres)</label>
+                <input id="zoneBuffer" name="buffer_distance_m" type="number" min="0" max="5" step="0.1" value="1.0" required>
+            </div>
+            <div class="zone-field">
+                <label>Zone media</label>
+                <div class="zone-media-assignment">
+                    <div class="zone-media-details">
+                        <strong id="zoneMediaName">No media assigned</strong>
+                        <small id="zoneMediaType"></small>
+                    </div>
+                    <div class="zone-actions">
+                        <button type="button" id="browseMediaButton" class="zone-btn">Browse media</button>
+                        <button type="button" id="clearMediaButton" class="zone-btn" disabled>Clear</button>
+                    </div>
+                </div>
+                <div class="zone-small" style="margin-top:6px;">Choose an existing video or image from the central Media Manager. This does not upload or duplicate the file.</div>
+            </div>
+            <div class="zone-field">
+                <label for="zonePriority">Playback priority</label>
+                <input id="zonePriority" name="playback_priority" type="number" min="1" step="1" value="1" required>
+            </div>
+            <label class="zone-check"><input id="zoneEnabled" type="checkbox" checked> Zone enabled</label>
+            <div class="zone-small" id="polygonSummary">Draw a new polygon or select an existing zone to edit its properties.</div>
+            <div class="zone-actions" style="margin-top:16px;">
+                <button type="submit" id="saveZoneButton" class="zone-btn primary">Save zone</button>
+                <button type="button" id="newZoneButton" class="zone-btn">New</button>
+                <button type="button" id="deleteZoneButton" class="zone-btn danger" disabled>Delete</button>
+            </div>
+        </form>
+        <hr class="zone-divider">
+        <div class="zone-small">
+            Buffer distance is saved independently for each zone. This update adds the live LiDAR scan overlay; it does not yet generate a geometric buffer polygon. Buffer geometry will require a separate backend implementation.
+        </div>
+    </aside>
+</div>
+<div id="mediaPickerModal" class="media-picker-modal" hidden>
+    <section class="media-picker-panel" role="dialog" aria-modal="true" aria-labelledby="mediaPickerTitle">
+        <div class="media-picker-header">
+            <div>
+                <h3 class="zone-section-title" id="mediaPickerTitle">Choose media for this zone</h3>
+                <div class="zone-small">Select an existing file from the central Media Manager.</div>
+            </div>
+            <button type="button" id="mediaPickerClose" class="zone-btn" aria-label="Close media picker">Close</button>
+        </div>
+        <div id="mediaPickerGrid" class="media-picker-grid">
+            <p class="zone-small">Loading media library…</p>
+        </div>
+    </section>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', path='/js/zones.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Idle Screen | ADM Display{% endblock %}
+{% block page_heading %}Idle Screen{% endblock %}
+{% block page_description %}
+What the display shows when nobody is in a zone
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .idle-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+    .idle-preview { aspect-ratio: 16 / 9; width: 100%; border: 1px solid var(--border); border-radius: 6px; background: #000; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .idle-preview video, .idle-preview img { width: 100%; height: 100%; object-fit: contain; }
+    .idle-preview p { color: var(--text-secondary); font-size: 13px; padding: 0 18px; text-align: center; }
+    .idle-note { margin-top: 14px; color: var(--text-secondary); font-size: 13px; line-height: 1.5; }
+    .idle-message { margin-top: 14px; font-size: 13px; }
+    @media (max-width: 900px) { .idle-layout { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-section">
+    <h2 class="section-title">Idle content</h2>
+    <p class="section-description">
+        Plays on a loop while the area is empty. A visitor's zone video or a
+        scheduled advert takes over straight away, and the idle content
+        returns afterwards.
+    </p>
+</div>
+
+<div class="idle-layout">
+    <div class="card">
+        <h3 class="card-title">Choose idle content</h3>
+        <div class="form-group" style="margin-top:14px;">
+            <label class="form-label" for="idleMediaSelect">Video or image</label>
+            <select id="idleMediaSelect" class="form-control">
+                <option value="">Loading media…</option>
+            </select>
+        </div>
+        <p class="idle-note">
+            Videos loop. Images stay on screen until something else plays.
+            Upload new files in the <a href="/videos">Media Manager</a>.
+            Without idle content, the last picture shown stays on screen.
+        </p>
+        <div class="flex-row" style="margin-top:18px; flex-wrap:wrap;">
+            <button id="idleSaveButton" class="btn btn-primary" type="button">Save idle content</button>
+        </div>
+        <div id="idleMessage" class="idle-message" role="status" aria-live="polite"></div>
+    </div>
+
+    <div class="card">
+        <h3 class="card-title">Preview</h3>
+        <div id="idlePreview" class="idle-preview" style="margin-top:14px;">
+            <p>Choose a file to preview it here.</p>
+        </div>
+        <p id="idleCurrent" class="idle-note"></p>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', path='/js/idle_screen.js') }}"></script>
+{% endblock %}

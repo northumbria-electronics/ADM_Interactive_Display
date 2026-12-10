@@ -1,0 +1,108 @@
+{
+    "site_id": "hall_1",
+    "coordinate_frame": "laser",
+    "zones": {
+        "1": {
+            "name": "zone1",
+            "enabled": true,
+            "color": "#2585d8",
+            "buffer_distance_m": 0.5,
+            "media": {
+                "filename": "zone1.mp4",
+                "type": "video"
+            },
+            "priority": 1,
+            "playback_priority": 1,
+            "points": [
+                [
+                    -0.976,
+                    0.206
+                ],
+                [
+                    -0.95,
+                    -0.642
+                ],
+                [
+                    -0.319,
+                    -0.693
+                ],
+                [
+                    -0.336,
+                    0.189
+                ],
+                [
+                    -0.959,
+                    0.232
+                ]
+            ]
+        },
+        "2": {
+            "name": "zone2",
+            "enabled": true,
+            "color": "#25a56a",
+            "buffer_distance_m": 0.7,
+            "media": {
+                "filename": "zone2.mp4",
+                "type": "video"
+            },
+            "priority": 1,
+            "playback_priority": 1,
+            "points": [
+                [
+                    -0.959,
+                    1.442
+                ],
+                [
+                    -0.959,
+                    0.768
+                ],
+                [
+                    -0.137,
+                    0.759
+                ],
+                [
+                    -0.146,
+                    1.529
+                ],
+                [
+                    -0.959,
+                    1.442
+                ]
+            ]
+        },
+        "3": {
+            "name": "zone3",
+            "enabled": true,
+            "color": "#e05252",
+            "buffer_distance_m": 1.0,
+            "media": {
+                "filename": "zone3.mp4",
+                "type": "video"
+            },
+            "priority": 1,
+            "playback_priority": 1,
+            "points": [
+                [
+                    -0.111,
+                    0.197
+                ],
+                [
+                    -0.086,
+                    -0.702
+                ],
+                [
+                    0.546,
+                    -0.693
+                ],
+                [
+                    0.563,
+                    0.232
+                ],
+                [
+                    -0.086,
+                    0.214
+                ]
+            ]
+        }
+    }
+}

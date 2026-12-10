@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block title %}Setup Wizard | ADM Display{% endblock %}
+{% block page_heading %}Installation Setup{% endblock %}
+{% block page_description %}Register and manage installation sites{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', path='/css/setup.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="setup-intro">
+    <div>
+        <h2>Installation Configuration</h2>
+        <p>
+            Register each museum, exhibition centre or installation
+            as a separate site. Each site maintains its own zone configuration.
+        </p>
+    </div>
+    <div class="setup-stage-indicator">
+        <span class="stage-number">STAGE 1</span>
+        <span>Site registration</span>
+    </div>
+</div>
+
+<div class="setup-progress">
+    <div class="setup-progress-step active">
+        <span class="progress-number">1</span>
+        <span>Site</span>
+    </div>
+    <div class="setup-progress-line"></div>
+    <div class="setup-progress-step">
+        <span class="progress-number">2</span>
+        <span>Hardware</span>
+    </div>
+    <div class="setup-progress-line"></div>
+    <div class="setup-progress-step">
+        <span class="progress-number">3</span>
+        <span>Live scan</span>
+    </div>
+    <div class="setup-progress-line"></div>
+    <div class="setup-progress-step">
+        <span class="progress-number">4</span>
+        <span>Zones</span>
+    </div>
+    <div class="setup-progress-line"></div>
+    <div class="setup-progress-step">
+        <span class="progress-number">5</span>
+        <span>Validation</span>
+    </div>
+</div>
+
+<div id="setupMessage" class="setup-message hidden" role="status"
+     aria-live="polite"></div>
+
+<div class="setup-grid">
+
+    <section class="card setup-card">
+        <div class="setup-card-heading">
+            <div>
+                <h3 class="card-title">Register a new installation</h3>
+                <p class="card-description">
+                    Create an independent configuration for a new location.
+                </p>
+            </div>
+            <span class="setup-icon">＋</span>
+        </div>
+
+        <form id="createSiteForm" autocomplete="off">
+            <div class="form-group">
+                <label class="form-label" for="siteName">Installation name *</label>
+                <input class="form-control" id="siteName"
+                       name="installation_display_name" type="text"
+                       placeholder="e.g. City Museum" maxlength="100"
+                       autocomplete="organization" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="siteId">Unique site ID *</label>
+                <input class="form-control" id="siteId"
+                       name="adm_unique_installation_key" type="text"
+                       placeholder="e.g. city_museum" maxlength="64"
+                       pattern="[A-Za-z0-9_-]{1,64}"
+                       autocomplete="new-password" autocapitalize="none"
+                       spellcheck="false"
+                       title="Use letters, numbers, underscores and hyphens only."
+                       required>
+                <small class="field-hint">
+                    Enter a separate technical ID. Letters, numbers, underscores
+                    and hyphens only. Maximum 64 characters.
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="siteDescription">Description</label>
+                <textarea class="form-control setup-textarea" id="siteDescription"
+                          name="description" rows="3" maxlength="500"
+                          placeholder="Describe this installation location"></textarea>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="coordinateFrame">Coordinate frame</label>
+                    <select class="form-control" id="coordinateFrame" name="coordinate_frame">
+                        <option value="laser" selected>Laser</option>
+                        <option value="map">Map</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="defaultBuffer">Default buffer (m)</label>
+                    <input class="form-control" id="defaultBuffer"
+                           name="default_buffer_distance_m" type="number"
+                           min="0" max="5" step="0.1" value="1.0" required>
+                </div>
+            </div>
+
+            <div class="setup-note">
+                <strong>Configuration isolation</strong>
+                <p>
+                    A new site starts with an empty zone configuration.
+                    Existing example zones and coordinates from other sites
+                    will not be copied.
+                </p>
+            </div>
+
+            <div class="setup-form-actions">
+                <button class="btn btn-primary" id="createSiteButton" type="submit">
+                    Create and select site
+                </button>
+                <button class="btn btn-secondary" id="resetSiteForm" type="reset">
+                    Clear form
+                </button>
+            </div>
+        </form>
+    </section>
+
+    <section class="card setup-card">
+        <div class="setup-card-heading">
+            <div>
+                <h3 class="card-title">Current installation</h3>
+                <p class="card-description">The site currently selected by ADM.</p>
+            </div>
+            <span class="setup-icon">⌖</span>
+        </div>
+
+        <div id="currentSitePanel" class="current-site-panel">
+            <div class="setup-loading">Loading current site...</div>
+        </div>
+
+        <div class="setup-divider"></div>
+
+        <div class="setup-card-heading site-list-heading">
+            <div>
+                <h3 class="card-title">Registered installations</h3>
+                <p class="card-description">Select a site to load its configuration.</p>
+            </div>
+            <button class="btn btn-secondary btn-small" id="refreshSitesButton" type="button">
+                Refresh
+            </button>
+        </div>
+
+        <div id="siteList" class="site-list">
+            <div class="setup-loading">Loading registered sites...</div>
+        </div>
+    </section>
+</div>
+
+<section class="card setup-next-card">
+    <div>
+        <h3 class="card-title">Next: Hardware configuration</h3>
+        <p class="card-description">
+            After selecting the installation site, the next stage will
+            check the RPLIDAR USB connection, serial device, sensor health
+            and scan reception.
+        </p>
+    </div>
+    <span class="next-stage-label">Stage 2</span>
+</section>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', path='/js/setup.js') }}?v=independent-site-id-2"></script>
+{% endblock %}

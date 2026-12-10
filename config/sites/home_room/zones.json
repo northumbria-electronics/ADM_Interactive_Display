@@ -1,0 +1,52 @@
+
+{
+    "site_id": "home_room",
+    "coordinate_frame": "laser",
+    "zones": [
+        {
+            "id": 1,
+            "name": "Zone 1",
+            "enabled": true,
+            "color": "blue",
+            "buffer_distance_m": 0.5,
+            "video": "zone1.mp4",
+            "playback_priority": 1,
+            "points": [
+                [0.0, -1.5],
+                [2.0, -1.5],
+                [2.0, 1.5],
+                [0.0, 1.5]
+            ]
+        },
+        {
+            "id": 2,
+            "name": "Zone 2",
+            "enabled": true,
+            "color": "green",
+            "buffer_distance_m": 0.5,
+            "video": "zone2.mp4",
+            "playback_priority": 2,
+            "points": [
+                [2.0, -1.5],
+                [4.0, -1.5],
+                [4.0, 1.5],
+                [2.0, 1.5]
+            ]
+        },
+        {
+            "id": 3,
+            "name": "Zone 3",
+            "enabled": true,
+            "color": "red",
+            "buffer_distance_m": 0.5,
+            "video": "zone3.mp4",
+            "playback_priority": 3,
+            "points": [
+                [4.0, -1.5],
+                [6.0, -1.5],
+                [6.0, 1.5],
+                [4.0, 1.5]
+            ]
+        }
+    ]
+}

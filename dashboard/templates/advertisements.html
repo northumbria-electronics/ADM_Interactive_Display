@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}Scheduled Advertisements | ADM Display{% endblock %}
+{% block page_heading %}Scheduled Advertisements{% endblock %}
+{% block page_description %}Configure recurring and specific-time advertisements for this site{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', path='/css/advertisements.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="ads-page" data-site-id="{{ site_id }}">
+    <section class="ads-intro">
+        <div>
+            <h2>Advertising schedules</h2>
+            <p>Schedules are stored separately for the selected installation site:
+                <strong>{{ site_id }}</strong>.
+            </p>
+        </div>
+        <button type="button" id="newAdButton" class="ads-button ads-button-primary">
+            + Add advertisement
+        </button>
+    </section>
+
+    <div id="adsMessage" class="ads-message" role="status" aria-live="polite" hidden></div>
+
+    <section id="adsFormPanel" class="ads-panel" hidden>
+        <div class="ads-panel-heading">
+            <div>
+                <h2 id="adsFormTitle">New advertisement</h2>
+                <p>Select an existing item from Media Manager. Do not upload it again here.</p>
+            </div>
+        </div>
+
+        <form id="adsForm">
+            <input type="hidden" id="adId">
+
+            <div class="ads-grid">
+                <label class="ads-field">
+                    <span>Advertisement name</span>
+                    <input id="adName" maxlength="100" required
+                           placeholder="e.g. Exhibition promotion">
+                </label>
+
+                <label class="ads-field">
+                    <span>Select media from Media Manager</span>
+                    <div class="ads-media-select-row">
+                        <select id="adMedia" required>
+                            <option value="">Loading media library…</option>
+                        </select>
+                        <button type="button" id="previewMediaButton"
+                                class="ads-button ads-button-secondary" disabled>
+                            Preview
+                        </button>
+                    </div>
+                    <small id="mediaHelp">Upload videos or images first in Media Manager.</small>
+                </label>
+
+                <label class="ads-field">
+                    <span>Schedule type</span>
+                    <select id="scheduleMode">
+                        <option value="interval">Repeat at an interval</option>
+                        <option value="specific_times">Play at specific times</option>
+                    </select>
+                </label>
+
+                <label class="ads-field">
+                    <span>Active from</span>
+                    <input id="startTime" type="time" value="09:00" required>
+                </label>
+
+                <label class="ads-field">
+                    <span>Active until</span>
+                    <input id="endTime" type="time" value="18:00" required>
+                </label>
+
+                <label class="ads-field" id="intervalField">
+                    <span>Repeat every (minutes)</span>
+                    <input id="intervalMinutes" type="number" min="1" max="1440" value="30">
+                </label>
+
+                <label class="ads-field" id="timesField" hidden>
+                    <span>Specific playback times</span>
+                    <input id="specificTimes" placeholder="10:20, 11:50, 14:30">
+                    <small>Enter 24-hour times separated by commas.</small>
+                </label>
+
+                <label class="ads-field">
+                    <span>Start date (optional)</span>
+                    <input id="startDate" type="date">
+                </label>
+
+                <label class="ads-field">
+                    <span>End date (optional)</span>
+                    <input id="endDate" type="date">
+                </label>
+
+                <label class="ads-field">
+                    <span>Image display duration (seconds)</span>
+                    <input id="imageDuration" type="number" min="1" max="3600" value="30">
+                    <small>Used for still images. Videos play for their actual duration.</small>
+                </label>
+
+                <label class="ads-field">
+                    <span>Priority (higher number = higher priority)</span>
+                    <input id="priority" type="number" min="1" max="1000" value="100">
+                </label>
+            </div>
+
+            <fieldset class="ads-days">
+                <legend>Days of the week</legend>
+                <div class="ads-days-options">
+                    {% for day, label in [('mon','Monday'),('tue','Tuesday'),('wed','Wednesday'),('thu','Thursday'),('fri','Friday'),('sat','Saturday'),('sun','Sunday')] %}
+                    <label>
+                        <input type="checkbox" name="weekday" value="{{ day }}"
+                               {% if day in ['mon','tue','wed','thu','fri'] %}checked{% endif %}>
+                        <span>{{ label }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+
+            <label class="ads-enabled">
+                <input id="adEnabled" type="checkbox" checked>
+                <span>Schedule enabled</span>
+            </label>
+
+            <div class="ads-actions">
+                <button type="submit" class="ads-button ads-button-primary">Save schedule</button>
+                <button type="button" id="cancelAdButton" class="ads-button ads-button-secondary">Cancel</button>
+            </div>
+        </form>
+    </section>
+
+    <section class="ads-panel">
+        <div class="ads-list-heading">
+            <div>
+                <h2>Saved advertisements</h2>
+                <p>These schedules belong only to the selected site.</p>
+            </div>
+            <button type="button" id="refreshAdsButton"
+                    class="ads-button ads-button-secondary">Refresh</button>
+        </div>
+        <div id="adsList" class="ads-list">Loading schedules…</div>
+    </section>
+
+    <section class="ads-information">
+        <strong>Playback integration status:</strong>
+        Enabled MP4 schedules are evaluated by the ADM runtime and submitted to the
+        existing playback queue. Scheduled playback requires ADM Core to be running,
+        the selected site's schedule to be enabled, and the media file to be available.
+    </section>
+</div>
+
+<div id="adsPreviewModal" class="ads-modal" hidden>
+    <div class="ads-modal-backdrop" data-close-preview></div>
+    <section class="ads-modal-content" role="dialog" aria-modal="true"
+             aria-labelledby="adsPreviewTitle">
+        <div class="ads-modal-heading">
+            <h2 id="adsPreviewTitle">Media preview</h2>
+            <button type="button" id="closePreviewButton"
+                    class="ads-button ads-button-secondary">Close</button>
+        </div>
+        <div id="adsPreviewBody" class="ads-preview-body"></div>
+        <p id="adsPreviewFilename" class="ads-preview-filename"></p>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', path='/js/advertisements.js') }}"></script>
+{% endblock %}

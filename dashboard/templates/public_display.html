@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ADM Public Display</title>
+  <link rel="stylesheet" href="/static/css/public_display.css">
+</head>
+<body>
+  <!-- Two layers: the next item loads hidden and is swapped in front only
+       once it is playing, so content changes never show a black frame. -->
+  <div class="layer" id="layerA"><video muted playsinline preload="auto"></video><img alt="" hidden></div>
+  <div class="layer" id="layerB"><video muted playsinline preload="auto"></video><img alt="" hidden></div>
+  <div id="notice" class="notice" hidden>
+    <div id="status"></div>
+    <button id="startButton" hidden>Start display</button>
+  </div>
+  <script src="/static/js/public_display.js"></script>
+</body>
+</html>

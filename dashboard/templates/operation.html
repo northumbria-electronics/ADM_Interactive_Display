@@ -1,0 +1,117 @@
+
+{% extends "base.html" %}
+
+{% block title %}System Operation | ADM Display{% endblock %}
+{% block page_heading %}System Operation{% endblock %}
+{% block page_description %}
+Monitor and control the ADM Interactive Display
+{% endblock %}
+
+{% block content %}
+
+<div class="page-section">
+    <h2 class="section-title">Operational Dashboard</h2>
+    <p class="section-description">
+        Monitor the installed system and manage its operating state.
+    </p>
+</div>
+
+<div class="metrics-grid">
+
+    <div class="metric-card">
+        <div class="metric-label">ADM System</div>
+        <div class="metric-value" id="operationSystemStatus">
+            Checking...
+        </div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-label">LiDAR Sensor</div>
+        <div class="metric-value" id="operationLidarStatus">
+            Checking...
+        </div>
+    </div>
+
+    <div class="metric-card">
+        <div class="metric-label">Configured Zones</div>
+        <div class="metric-value" id="operationZoneCount">
+            --
+        </div>
+    </div>
+
+</div>
+
+<div class="page-section" style="margin-top:22px;">
+
+    <div class="card">
+
+        <h3 class="card-title">System Controls</h3>
+
+        <p class="card-description">
+            Start or stop the ADM processing application.
+        </p>
+
+        <div id="operationMessage"
+             role="status"
+             aria-live="polite"
+             style="margin-top:12px;">
+        </div>
+
+        <div class="flex-row"
+             style="margin-top:18px; flex-wrap:wrap;">
+
+            <button id="operationStartButton"
+                    class="btn btn-primary">
+                Start ADM
+            </button>
+
+            <button id="operationStopButton"
+                    class="btn btn-danger">
+                Stop ADM
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+<div class="page-section" style="margin-top:22px;">
+
+    <div class="card">
+
+        <h3 class="card-title">Video Playback</h3>
+
+        <div id="playbackStatus" class="text-warning">
+            Playback not started
+        </div>
+
+        <p id="playbackDetail" class="card-description" style="margin-top:10px;">Shows what is on the display right now.</p>
+
+    </div>
+
+</div>
+
+<div class="page-section" style="margin-top:22px;">
+    <div class="card">
+        <div class="flex-between" style="flex-wrap:wrap; gap:12px;">
+            <div>
+                <h3 class="card-title">Visitor activity</h3>
+                <p class="card-description">Zone visits and completed plays, recorded on this device.</p>
+            </div>
+            <div class="flex-row" style="flex-wrap:wrap;">
+                <label class="form-label" for="visitorDay" style="margin:0;">Day</label>
+                <input id="visitorDay" type="date" class="form-control" style="width:auto;">
+                <a id="visitorDownload" class="btn btn-secondary" href="/api/visitors/export?days=30">Download last 30 days (Excel)</a>
+            </div>
+        </div>
+        <div id="visitorSummary" style="margin-top:16px; overflow-x:auto;">Loading…</div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', path='/js/operation.js') }}"></script>
+<script src="{{ url_for('static', path='/js/visitor_activity.js') }}"></script>
+{% endblock %}

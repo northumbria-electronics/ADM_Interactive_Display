@@ -1,0 +1,343 @@
+
+{% extends "base.html" %}
+
+{% block title %}LiDAR Monitor | ADM Display{% endblock %}
+{% block page_heading %}LiDAR Monitoring{% endblock %}
+{% block page_description %}Live RPLIDAR C1 scanning and environment visualisation{% endblock %}
+
+{% block extra_css %}
+<style>
+    .lidar-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
+    }
+
+    .lidar-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 20px;
+    }
+
+    .lidar-toolbar,
+    .lidar-controls,
+    .lidar-metrics {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .lidar-toolbar {
+        margin-bottom: 14px;
+    }
+
+    .lidar-viewer {
+        position: relative;
+        width: 100%;
+        height: min(68vh, 650px);
+        min-height: 390px;
+        overflow: hidden;
+        background: #08121a;
+        border: 1px solid #263845;
+        border-radius: 8px;
+    }
+
+    #lidarCanvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+        cursor: grab;
+    }
+
+    #lidarCanvas.dragging {
+        cursor: grabbing;
+    }
+
+    .lidar-overlay {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        padding: 8px 11px;
+        border-radius: 6px;
+        background: rgba(8, 18, 26, .88);
+        color: #c8d8e2;
+        font-size: 12px;
+        pointer-events: none;
+    }
+
+    .lidar-legend {
+        position: absolute;
+        right: 12px;
+        bottom: 12px;
+        padding: 8px 11px;
+        border-radius: 6px;
+        background: rgba(8, 18, 26, .88);
+        color: #c8d8e2;
+        font-size: 11px;
+        pointer-events: none;
+    }
+
+    .lidar-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .lidar-status::before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--warning);
+    }
+
+    .lidar-status.online::before {
+        background: var(--success);
+        box-shadow: 0 0 8px var(--success);
+    }
+
+    .lidar-status.error::before {
+        background: var(--danger);
+    }
+
+    .lidar-metrics {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        margin-top: 16px;
+    }
+
+    .lidar-metric {
+        padding: 15px;
+        background: #14232e;
+        border: 1px solid var(--border);
+        border-radius: 7px;
+    }
+
+    .lidar-metric-label {
+        color: var(--text-secondary);
+        font-size: 11px;
+    }
+
+    .lidar-metric-value {
+        margin-top: 8px;
+        font-size: 22px;
+        font-weight: 700;
+    }
+
+    .lidar-help {
+        margin-top: 12px;
+        color: var(--text-secondary);
+        font-size: 12px;
+        line-height: 1.6;
+    }
+
+    .lidar-health-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 15px;
+    }
+
+    .lidar-health-item {
+        padding: 12px;
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        background: #14232e;
+    }
+
+    .lidar-health-label {
+        color: var(--text-secondary);
+        font-size: 11px;
+    }
+
+    .lidar-health-value {
+        margin-top: 6px;
+        font-size: 13px;
+        font-weight: 700;
+    }
+
+    @media (max-width: 850px) {
+        .lidar-metrics {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+
+        .lidar-health-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .lidar-viewer {
+            height: 480px;
+        }
+    }
+
+    @media (max-width: 500px) {
+        .lidar-viewer {
+            height: 390px;
+            min-height: 350px;
+        }
+
+        .lidar-metrics {
+            grid-template-columns: 1fr 1fr;
+        }
+    }
+</style>
+{% endblock %}
+
+
+{% block content %}
+
+<div class="page-section">
+    <h2 class="section-title">Live 2D LiDAR View</h2>
+    <p class="section-description">
+        View the live environment measurements received from the RPLIDAR C1.
+        Start the ADM system to begin scanning.
+    </p>
+</div>
+
+<div class="lidar-layout">
+
+    <section class="lidar-card">
+
+        <div class="lidar-toolbar">
+            <div>
+                <h3 class="card-title">Live sensor visualisation</h3>
+                <span id="lidarStatus" class="lidar-status">
+                    Checking sensor...
+                </span>
+            </div>
+
+            <div class="lidar-controls">
+                <button id="lidarZoomIn" class="btn btn-secondary" type="button">
+                    Zoom +
+                </button>
+
+                <button id="lidarZoomOut" class="btn btn-secondary" type="button">
+                    Zoom -
+                </button>
+
+                <button id="lidarResetView" class="btn btn-secondary" type="button">
+                    Reset view
+                </button>
+            </div>
+        </div>
+
+        <div class="lidar-viewer">
+            <canvas id="lidarCanvas"
+                    aria-label="Live two dimensional LiDAR scan">
+            </canvas>
+
+            <div class="lidar-overlay" id="lidarFrameInfo">
+                Coordinate frame: laser
+            </div>
+
+            <div class="lidar-legend">
+                <span style="color:#35c994;">●</span>
+                Measured LiDAR points
+                <br>
+                <span style="color:#e36b6b;">●</span>
+                Sensor origin
+            </div>
+        </div>
+
+        <p class="lidar-help">
+            Scroll to zoom. Drag the scan to move the view.
+            Coordinates are displayed in metres relative to the sensor frame.
+        </p>
+
+        <div class="lidar-controls" style="margin-top:16px;">
+            <div class="flex-row">
+                <button id="lidarStartButton"
+                        class="btn btn-primary"
+                        type="button">
+                    Start ADM
+                </button>
+
+                <button id="lidarStopButton"
+                        class="btn btn-danger"
+                        type="button"
+                        disabled>
+                    Stop ADM
+                </button>
+            </div>
+
+            <span id="lidarSystemMessage" class="text-muted">
+                Checking ADM system...
+            </span>
+        </div>
+
+        <div class="lidar-metrics">
+
+            <div class="lidar-metric">
+                <div class="lidar-metric-label">Scan points</div>
+                <div class="lidar-metric-value" id="lidarPointCount">0</div>
+            </div>
+
+            <div class="lidar-metric">
+                <div class="lidar-metric-label">Scan rate</div>
+                <div class="lidar-metric-value" id="lidarScanRate">0 Hz</div>
+            </div>
+
+            <div class="lidar-metric">
+                <div class="lidar-metric-label">Total scans</div>
+                <div class="lidar-metric-value" id="lidarScanCount">0</div>
+            </div>
+
+            <div class="lidar-metric">
+                <div class="lidar-metric-label">Maximum range</div>
+                <div class="lidar-metric-value" id="lidarRange">0.00 m</div>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <section class="lidar-card">
+
+        <h3 class="card-title">Hardware health</h3>
+
+        <div class="lidar-health-grid">
+
+            <div class="lidar-health-item">
+                <div class="lidar-health-label">USB connection</div>
+                <div class="lidar-health-value" id="lidarUsbHealth">
+                    Checking...
+                </div>
+            </div>
+
+            <div class="lidar-health-item">
+                <div class="lidar-health-label">Serial device</div>
+                <div class="lidar-health-value" id="lidarSerialHealth">
+                    Checking...
+                </div>
+            </div>
+
+            <div class="lidar-health-item">
+                <div class="lidar-health-label">SDK bridge</div>
+                <div class="lidar-health-value" id="lidarBridgeHealth">
+                    Checking...
+                </div>
+            </div>
+
+        </div>
+
+        <p class="lidar-help" id="lidarHealthMessage">
+            Hardware readiness information will appear here.
+        </p>
+
+    </section>
+
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script src="{{ url_for('static', path='/js/lidar.js') }}"></script>
+{% endblock %}

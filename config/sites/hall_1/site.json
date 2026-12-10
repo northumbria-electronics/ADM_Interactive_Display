@@ -1,0 +1,13 @@
+{
+    "site_id": "hall_1",
+    "site_name": "hall_1",
+    "description": "hall of baxter",
+    "enabled": true,
+    "coordinate_frame": "laser",
+    "zones": {
+        "configuration_file": "zones.json",
+        "default_buffer_distance_m": 0.5,
+        "minimum_buffer_distance_m": 0.0,
+        "maximum_buffer_distance_m": 5.0
+    }
+}

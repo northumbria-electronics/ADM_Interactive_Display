@@ -1,0 +1,11 @@
+.vscode
+.vs
+*.user
+*.aps
+obj
+*.ipch
+*.sdf
+sdk/obj
+**/ipch
+*.obj
+*.o

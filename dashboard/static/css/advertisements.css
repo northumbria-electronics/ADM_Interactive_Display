@@ -1,0 +1,93 @@
+.ads-page{max-width:1240px;margin:0 auto;color:#101828}
+.ads-intro,.ads-list-heading,.ads-item,.ads-actions,.ads-item-actions,.ads-panel-heading,.ads-modal-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.ads-intro{margin-bottom:20px}
+.ads-intro h2,.ads-panel h2{margin:0 0 6px;font-size:1.25rem}
+.ads-intro p,.ads-panel-heading p,.ads-list-heading p{margin:0;color:#667085}
+.ads-panel{background:#fff;border:1px solid #e4e7ec;border-radius:12px;padding:22px;margin:18px 0}
+.ads-panel-heading{margin-bottom:20px}
+.ads-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:17px}
+.ads-field{display:flex;flex-direction:column;gap:7px;font-weight:600;color:#344054;min-width:0}
+.ads-field input,.ads-field select{width:100%;box-sizing:border-box;min-height:42px;padding:9px 11px;border:1px solid #d0d5dd;border-radius:7px;background:#fff;font:inherit;color:#101828}
+.ads-field small{font-weight:400;color:#667085;line-height:1.4}
+.ads-media-select-row{display:flex;gap:8px}
+.ads-media-select-row select{flex:1;min-width:0}
+.ads-days{border:1px solid #e4e7ec;border-radius:9px;margin:22px 0 16px;padding:14px}
+.ads-days legend{font-weight:700;padding:0 6px}
+.ads-days-options{display:flex;flex-wrap:wrap;gap:13px 20px}
+.ads-days-options label,.ads-enabled{display:inline-flex;align-items:center;gap:7px}
+.ads-enabled{margin:6px 0 20px}
+.ads-button{border:0;border-radius:7px;padding:10px 14px;font-weight:650;cursor:pointer;white-space:nowrap}
+.ads-button:disabled{opacity:.5;cursor:not-allowed}
+.ads-button-primary{background:#175cd3;color:#fff}
+.ads-button-secondary{background:#f2f4f7;color:#344054}
+.ads-button-danger{background:#fef3f2;color:#b42318}
+.ads-actions{justify-content:flex-start}
+.ads-message{padding:12px 14px;border-radius:8px;margin:12px 0}
+.ads-message-success{background:#ecfdf3;color:#027a48}
+.ads-message-error{background:#fef3f2;color:#b42318}
+.ads-item{padding:17px 0;border-bottom:1px solid #eaecf0;align-items:flex-start}
+.ads-item:last-child{border-bottom:0}
+.ads-item-main{min-width:0}
+.ads-item h3{margin:0;font-size:1.05rem}
+.ads-item p{margin:5px 0;color:#667085;font-size:.91rem;overflow-wrap:anywhere}
+.ads-item-title-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ads-media-name{font-weight:600;color:#344054!important}
+.ads-status{display:inline-block;padding:3px 9px;border-radius:20px;font-size:.75rem;font-weight:700}
+.ads-status.is-enabled{background:#ecfdf3;color:#027a48}
+.ads-status.is-disabled{background:#f2f4f7;color:#667085}
+.ads-item-actions{flex-shrink:0}
+.ads-empty{color:#667085;padding:18px 0}
+.ads-information{padding:14px 16px;border:1px solid #f2d7a0;background:#fffaeb;color:#7a4b00;border-radius:9px;line-height:1.5;font-size:.9rem}
+.ads-modal[hidden],.ads-form-panel[hidden]{display:none}
+.ads-modal{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:20px}
+.ads-modal-backdrop{position:absolute;inset:0;background:rgba(16,24,40,.68)}
+.ads-modal-content{position:relative;width:min(900px,96vw);max-height:90vh;overflow:auto;background:#fff;border-radius:12px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.ads-modal-heading{margin-bottom:15px}
+.ads-modal-heading h2{margin:0;font-size:1.15rem}
+.ads-preview-body{display:grid;place-items:center;min-height:180px;background:#101828;border-radius:8px;overflow:hidden}
+.ads-preview-body video,.ads-preview-body img{display:block;max-width:100%;max-height:65vh;object-fit:contain}
+.ads-preview-filename{margin:10px 0 0;color:#667085;font-size:.9rem}
+@media(max-width:760px){.ads-grid{grid-template-columns:1fr}.ads-intro,.ads-item{align-items:stretch;flex-direction:column}.ads-item-actions{justify-content:flex-start}.ads-list-heading{align-items:flex-start}.ads-media-select-row{align-items:stretch;flex-direction:column}.ads-modal{padding:10px}}
+
+========================================================================
+AFTER COPYING - CHECKS
+========================================================================
+
+1. Confirm the new page opens:
+   http://192.168.0.30:5000/advertisements
+
+2. Confirm the page shows the selected site ID.
+
+3. Upload a test MP4 and JPG/PNG through the existing Media Manager.
+
+4. Return to Scheduled Advertisements.
+   Confirm both items appear in "Select media from Media Manager".
+
+5. Select an item and click Preview.
+   Confirm the video or image appears.
+
+6. Create a test schedule and save it.
+
+7. Confirm it appears under Saved advertisements.
+
+8. On the Pi, inspect:
+   config/sites/<selected_site_id>/advertisements.json
+
+9. Edit and delete a test schedule.
+
+10. Change the selected site in Setup (stop ADM first if required), open
+    Scheduled Advertisements again, and verify that the other site's schedules
+    are separate.
+
+IF THE DASHBOARD DOES NOT START
+-------------------------------
+Do not repeatedly overwrite files. Copy the complete Uvicorn traceback and
+send it with the current ZIP snapshot. The most useful diagnostic command is:
+
+  cd /home/adm_display/ADM_Display_review/ADM_Display
+  source .venv/bin/activate
+  python -m compileall advertising dashboard
+
+Then restart Uvicorn in the foreground and capture the error.
+
+END OF PHASE 1 PACKAGE

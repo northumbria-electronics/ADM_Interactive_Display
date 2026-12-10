@@ -1,0 +1,199 @@
+
+{% extends "base.html" %}
+
+{% block title %}Media Manager | ADM Display{% endblock %}
+{% block page_heading %}Media Manager{% endblock %}
+{% block page_description %}
+Central library for videos and images used by ADM Interactive Display
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet"
+      href="{{ url_for('static', path='/css/media_manager.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="media-page">
+
+    <!-- SUMMARY -->
+    <section class="media-summary">
+
+        <div class="media-summary-card">
+            <span class="media-summary-label">Total Media</span>
+            <strong id="totalMedia">0</strong>
+        </div>
+
+        <div class="media-summary-card">
+            <span class="media-summary-label">Videos</span>
+            <strong id="totalVideos">0</strong>
+        </div>
+
+        <div class="media-summary-card">
+            <span class="media-summary-label">Images</span>
+            <strong id="totalImages">0</strong>
+        </div>
+
+    </section>
+
+
+    <!-- UPLOAD -->
+    <section class="media-panel">
+
+        <div class="media-panel-heading">
+            <div>
+                <h2>Upload Media</h2>
+                <p>
+                    Upload videos and images to the central ADM media library.
+                </p>
+            </div>
+        </div>
+
+        <div id="mediaDropZone" class="media-drop-zone">
+
+            <div class="media-upload-icon">＋</div>
+
+            <h3>Drag and drop your media files here</h3>
+
+            <p>or select files from your computer or tablet</p>
+
+            <input
+                type="file"
+                id="mediaFileInput"
+                multiple
+                accept=".mp4,.jpg,.jpeg,.png,.webp,.gif,video/mp4,image/jpeg,image/png,image/webp,image/gif"
+                hidden
+            >
+
+            <button
+                type="button"
+                id="browseMediaButton"
+                class="btn btn-primary">
+                Browse Files
+            </button>
+
+            <p class="media-upload-help">
+                Supported formats: MP4, JPG, JPEG, PNG, WEBP and GIF.
+                Maximum size: 500 MB per file.
+            </p>
+
+        </div>
+
+        <div id="selectedFiles" class="selected-files hidden"></div>
+
+        <div class="media-upload-actions">
+            <button
+                type="button"
+                id="uploadMediaButton"
+                class="btn btn-primary"
+                disabled>
+                Upload Selected Files
+            </button>
+
+            <button
+                type="button"
+                id="clearSelectionButton"
+                class="btn btn-secondary"
+                disabled>
+                Clear Selection
+            </button>
+        </div>
+
+        <div id="uploadProgressArea" class="upload-progress-area hidden">
+            <div class="upload-progress-track">
+                <div id="uploadProgressBar" class="upload-progress-bar"></div>
+            </div>
+            <p id="uploadProgressText">Preparing upload...</p>
+        </div>
+
+    </section>
+
+
+    <!-- LIBRARY -->
+    <section class="media-library-section">
+
+        <div class="media-library-heading">
+
+            <div>
+                <h2>Media Library</h2>
+                <p>All media stored on this ADM installation.</p>
+            </div>
+
+            <button
+                type="button"
+                id="refreshMediaButton"
+                class="btn btn-secondary">
+                ↻ Refresh
+            </button>
+
+        </div>
+
+        <div id="mediaMessage" class="media-message hidden"></div>
+
+        <div class="media-library-controls">
+
+            <input
+                type="search"
+                id="mediaSearch"
+                class="form-control media-search"
+                placeholder="Search media files..."
+            >
+
+            <select id="mediaFilter" class="form-control media-filter">
+                <option value="all">All Media</option>
+                <option value="video">Videos</option>
+                <option value="image">Images</option>
+            </select>
+
+        </div>
+
+        <div id="mediaGrid" class="media-grid">
+
+            <div class="media-loading">
+                Loading media library...
+            </div>
+
+        </div>
+
+        <div id="emptyMediaMessage" class="empty-media hidden">
+            <div class="empty-media-icon">▤</div>
+            <h3>No media found</h3>
+            <p>Upload videos or images to populate the library.</p>
+        </div>
+
+    </section>
+
+</div>
+
+
+<!-- PREVIEW MODAL -->
+<div id="mediaPreviewModal" class="media-modal hidden">
+
+    <div class="media-modal-content">
+
+        <div class="media-modal-header">
+            <div>
+                <h3 id="previewFilename">Media Preview</h3>
+            </div>
+
+            <button
+                type="button"
+                id="closePreviewButton"
+                class="media-modal-close"
+                aria-label="Close preview">
+                ×
+            </button>
+        </div>
+
+        <div id="mediaPreviewContent" class="media-preview-content"></div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+{% block extra_js %}
+<script src="{{ url_for('static', path='/js/media_manager.js') }}"></script>
+{% endblock %}

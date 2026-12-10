@@ -1,0 +1,14 @@
+
+{
+    "site_id": "default_site",
+    "site_name": "Default Site",
+    "description": "Default ADM Interactive Display installation site.",
+    "enabled": true,
+    "coordinate_frame": "laser",
+    "zones": {
+        "configuration_file": "zones.json",
+        "default_buffer_distance_m": 1.0,
+        "minimum_buffer_distance_m": 0.0,
+        "maximum_buffer_distance_m": 5.0
+    }
+}

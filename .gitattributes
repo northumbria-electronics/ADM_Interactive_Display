@@ -1,0 +1,15 @@
+# Keep Linux line endings in the repository and in working copies, so shell
+# scripts and Python files still run on the Pi after being edited on Windows.
+* text=auto eol=lf
+
+# Never alter these.
+*.mp4  binary
+*.jpg  binary
+*.jpeg binary
+*.png  binary
+*.gif  binary
+*.webp binary
+*.xlsx binary
+*.a    binary
+*.o    binary
+hardware/rplidar_sdk/output/** binary

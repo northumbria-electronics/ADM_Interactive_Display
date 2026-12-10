@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+backups/
+logs/
+*.tmp
+# Per-site generated calibration artefacts (site-specific; never copy between sites)
+config/sites/*/calibration.json
+config/sites/*/calibration_map.svg
+
+# Last-good and damaged configuration copies (created on the device)
+*.good
+*.damaged-*
+data/recordings/

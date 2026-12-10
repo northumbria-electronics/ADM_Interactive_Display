@@ -1,0 +1,14 @@
+
+{
+    "site_id": "home_room",
+    "site_name": "Home Room Test",
+    "description": "Three-zone test room measuring 6 m by 3 m.",
+    "enabled": true,
+    "coordinate_frame": "laser",
+    "zones": {
+        "configuration_file": "zones.json",
+        "default_buffer_distance_m": 0.5,
+        "minimum_buffer_distance_m": 0.0,
+        "maximum_buffer_distance_m": 5.0
+    }
+}

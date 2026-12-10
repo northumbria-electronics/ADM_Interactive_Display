@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "site_id": "Discovery_museum",
+  "advertisements": [
+    {
+      "id": "2e365a7b-2b3d-4ab0-9db4-b010213ed03b",
+      "name": "event",
+      "media_filename": "zone1.mp4",
+      "media_type": "video",
+      "enabled": true,
+      "schedule_mode": "interval",
+      "weekdays": [
+        "mon",
+        "tue",
+        "wed",
+        "thu",
+        "fri",
+        "sat",
+        "sun"
+      ],
+      "start_time": "09:00",
+      "end_time": "18:00",
+      "interval_minutes": 3,
+      "times": [],
+      "start_date": "2026-11-15",
+      "end_date": "2026-11-30",
+      "image_duration_seconds": 30,
+      "priority": 100
+    }
+  ]
+}

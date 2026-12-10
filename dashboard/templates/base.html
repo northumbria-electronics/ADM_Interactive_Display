@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}ADM Interactive Display{% endblock %}</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', path='/css/main.css') }}">
+
+    {% block extra_css %}{% endblock %}
+</head>
+
+<body>
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">ADM</div>
+            <div>
+                <div class="brand-name">ADM Display</div>
+                <div class="brand-subtitle">Interactive System</div>
+            </div>
+        </div>
+
+        <div class="sidebar-section">INSTALLATION</div>
+
+        <nav class="navigation">
+            <a href="/setup"
+               class="nav-link {% if active_page == 'setup' %}active{% endif %}">
+                <span class="nav-icon">⚙</span>
+                <span>Setup Wizard</span>
+            </a>
+
+            <div class="sidebar-section">CONFIGURATION</div>
+
+            <a href="/lidar"
+               class="nav-link {% if active_page == 'lidar' %}active{% endif %}">
+                <span class="nav-icon">◉</span>
+                <span>LiDAR Monitor</span>
+            </a>
+
+            <a href="/zones"
+               class="nav-link {% if active_page == 'zones' %}active{% endif %}">
+                <span class="nav-icon">⬡</span>
+                <span>Zone Editor</span>
+            </a>
+
+            <a href="/videos"
+               class="nav-link {% if active_page == 'videos' %}active{% endif %}">
+                <span class="nav-icon">▤</span>
+                <span>Media Manager</span>
+            </a>
+
+            <a href="/advertisements"
+               class="nav-link {% if active_page == 'advertisements' %}active{% endif %}">
+                <span class="nav-icon">◷</span>
+                <span>Scheduled Advertisements</span>
+            </a>
+
+            <a href="/idle-screen"
+               class="nav-link {% if active_page == 'idle_screen' %}active{% endif %}">
+                <span class="nav-icon">◑</span>
+                <span>Idle Screen</span>
+            </a>
+            <div class="sidebar-section">SYSTEM</div>
+
+            <a href="/operation"
+               class="nav-link {% if active_page == 'operation' %}active{% endif %}">
+                <span class="nav-icon">▣</span>
+                <span>Operation</span>
+            </a>
+
+            <a href="/display"
+               class="nav-link {% if active_page == 'display' %}active{% endif %}">
+                <span class="nav-icon">▣</span>
+                <span>Display Monitor</span>
+            </a>
+
+        </nav>
+
+        <div class="sidebar-footer">
+            <span class="status-indicator"></span>
+            ADM Dashboard
+            <div class="version-label">Local installation interface</div>
+        </div>
+    </aside>
+
+    <main class="main-area">
+        <header class="topbar">
+            <div>
+                <div class="page-heading">
+                    {% block page_heading %}ADM Interactive Display{% endblock %}
+                </div>
+                <div class="page-description">
+                    {% block page_description %}
+                    Installation and monitoring dashboard
+                    {% endblock %}
+                </div>
+            </div>
+
+            <div class="topbar-right">
+                <span class="system-label">SYSTEM</span>
+                <span id="systemStatus" class="system-status">Not started</span>
+            </div>
+        </header>
+
+        <section class="page-content">
+            {% block content %}{% endblock %}
+        </section>
+    </main>
+</div>
+
+<script src="{{ url_for('static', path='/js/dashboard.js') }}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>
