@@ -91,12 +91,8 @@ class ScheduledAdScheduler:
             "site_id": self.site_id,
             "fired_occurrences": self._newest(fired),
         }
-        temporary = self._runtime_file.with_suffix(".tmp")
-        temporary.write_text(
-            json.dumps(payload, indent=2) + "\n",
-            encoding="utf-8",
-        )
-        temporary.replace(self._runtime_file)
+        from utils.durable_write import write_text_durable
+        write_text_durable(self._runtime_file, json.dumps(payload, indent=2) + "\n")
 
     @staticmethod
     def _due_occurrence(ad: dict[str, Any], now: datetime) -> str | None:

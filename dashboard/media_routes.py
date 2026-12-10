@@ -23,6 +23,7 @@ from fastapi.responses import FileResponse
 
 
 from config import settings
+from utils.durable_write import fsync_directory
 
 
 logger = logging.getLogger("ADM.Dashboard.Media")
@@ -322,6 +323,10 @@ async def upload_media(files: list[UploadFile] = File(...)):
 
                         output.write(chunk)
 
+                    # Durable before it is committed (power-loss safety).
+                    output.flush()
+                    os.fsync(output.fileno())
+
                 if total_bytes == 0:
                     raise HTTPException(
                         400,
@@ -334,6 +339,7 @@ async def upload_media(files: list[UploadFile] = File(...)):
                     filename = _unique_filename(validated_name)
                     destination = MEDIA_DIR / filename
                     os.replace(temporary, destination)
+                    fsync_directory(MEDIA_DIR)
 
                 uploaded.append({
                     "filename": filename,

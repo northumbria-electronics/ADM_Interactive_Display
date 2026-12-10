@@ -243,20 +243,8 @@ class ZoneManager:
         )
 
         try:
-            with temporary_path.open(
-                "w",
-                encoding="utf-8",
-            ) as file:
-                json.dump(
-                    data,
-                    file,
-                    indent=4,
-                    allow_nan=False,
-                )
-                file.write("\n")
-                file.flush()
-
-            temporary_path.replace(path)
+            from utils.durable_write import write_text_durable
+            write_text_durable(path, json.dumps(data, indent=4, allow_nan=False) + "\n")
 
         except (OSError, TypeError, ValueError):
             try:
@@ -493,13 +481,13 @@ class ZoneManager:
 
     def _keep_good_copies(self, site_id: str) -> None:
         """After a successful load, keep a last-known-good copy of each file."""
-        import shutil
+        from utils.durable_write import copy_durable
 
         for path in self._site_file_paths(site_id):
             good = path.with_name(path.name + self.GOOD_SUFFIX)
             try:
                 if not good.is_file() or good.read_bytes() != path.read_bytes():
-                    shutil.copy2(path, good)
+                    copy_durable(path, good)
             except OSError:
                 logger.warning("Could not keep a last-good copy of %s", path)
 
@@ -510,7 +498,7 @@ class ZoneManager:
         no good copy exists, the site starts with no zones so ADM still runs
         (and says so loudly) instead of failing to start.
         """
-        import shutil
+        from utils.durable_write import copy_durable
 
         try:
             return self._load_site_data(site_id)
@@ -526,9 +514,9 @@ class ZoneManager:
                 except Exception:
                     pass
                 if path.exists():
-                    shutil.copy2(path, path.with_name(f"{path.name}.damaged-{stamp}"))
+                    copy_durable(path, path.with_name(f"{path.name}.damaged-{stamp}"))
                 if good.is_file():
-                    shutil.copy2(good, path)
+                    copy_durable(good, path)
                     restored.append(path.name)
             if restored:
                 try:

@@ -17,6 +17,7 @@ from typing import Any
 import numpy as np
 
 from config import settings
+from utils.durable_write import write_text_durable
 
 log = logging.getLogger("ADM.SceneCalibration")
 
@@ -217,9 +218,7 @@ class SceneCalibration:
             f'{len(self.reference)} reference points · XY coordinates in metres</text>\n'
             '</svg>\n'
         )
-        tmp = self.map_image_path.with_suffix(".svg.tmp")
-        tmp.write_text(svg, encoding="utf-8")
-        tmp.replace(self.map_image_path)
+        write_text_durable(self.map_image_path, svg)
 
     def _save(self):
         payload = {
@@ -232,9 +231,7 @@ class SceneCalibration:
             "rotation_rad": self.rotation,
             "translation": self.translation.round(4).tolist(),
         }
-        tmp = self.path.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
-        tmp.replace(self.path)
+        write_text_durable(self.path, json.dumps(payload, indent=2))
         self.last_calibration_time = payload["created_at"]
         try:
             self._write_map_preview()

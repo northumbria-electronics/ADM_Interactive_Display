@@ -117,6 +117,28 @@ not find its system partition. `install_kiosk.sh` and
 `install_adm_hotspot.sh` now `sync` straight after changing boot files.
 `SETUP.md` troubleshooting explains the symptom and the fix.
 
+## Saved files survive a power cut (FR14, FR12)
+
+Found on the Pi with an under-rated supply: after an update, every site file
+(site.json, zones.json, calibration.json, advertisements.json and their
+last-good copies) came back as 0 bytes. Linux keeps newly written data in
+memory for a few seconds; a brown-out in that window leaves files that exist
+but are empty. ADM's saves wrote a temporary file and renamed it, which
+protects against a crash mid-write but not against power loss just after.
+
+- New `utils/durable_write.py`: write to a temporary file, `fsync` it,
+  rename it into place, then `fsync` the folder. Used by every save path:
+  zones and site settings (and their `.good` copies and recovery copies),
+  the selected site, new sites, the room map and its preview, the advert
+  schedule and its fired history; video uploads are `fsync`ed before they
+  are committed.
+- Tests: `tests/test_durable_writes.py` (each save path calls `fsync`; a
+  failed save leaves the old file intact and no temporary file behind).
+- Installation steps now end with `sync` before restarting.
+
+This makes ADM's own saves safe; it cannot protect files copied by hand
+during a brown-out, and the real fix remains a proper 5 V / 5 A supply.
+
 ## Leg-height detection (sensor at knee height, DEC-017)
 
 Found on site after the phantom fix: with the sensor at knee height, only

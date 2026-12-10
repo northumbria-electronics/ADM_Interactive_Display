@@ -187,13 +187,8 @@ def list_advertisements(site_id: str) -> list[dict[str, Any]]:
 
 def _write_unlocked(path: Path, site_id: str, entries: list[dict[str, Any]]) -> None:
     payload = {"schema_version": 1, "site_id": site_id, "advertisements": entries}
-    temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
-    try:
-        temporary.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        temporary.replace(path)
-    finally:
-        if temporary.exists():
-            temporary.unlink(missing_ok=True)
+    from utils.durable_write import write_text_durable
+    write_text_durable(path, json.dumps(payload, indent=2, ensure_ascii=False) + "\n")
 
 
 def save_advertisement(

@@ -38,6 +38,8 @@ logger = logging.getLogger("ADM.Dashboard.Routes")
 
 router = APIRouter()
 
+from utils.durable_write import write_bytes_durable, write_text_durable
+
 _state_lock = threading.RLock()
 
 # Dashboard configuration state. Persist the selected site so power recovery
@@ -54,7 +56,7 @@ def _load_selected_site_id():
                 if index == 0:
                     try:
                         if not good_copy.is_file() or good_copy.read_bytes() != path.read_bytes():
-                            good_copy.write_bytes(path.read_bytes())
+                            write_bytes_durable(good_copy, path.read_bytes())
                     except OSError:
                         pass
                 else:
@@ -422,12 +424,10 @@ async def select_site(request: SiteSelectionRequest):
         router.current_site_id = new_manager.site_id
         try:
             _SELECTED_SITE_FILE.parent.mkdir(parents=True, exist_ok=True)
-            temp_site_file = _SELECTED_SITE_FILE.with_suffix(".json.tmp")
-            temp_site_file.write_text(
+            write_text_durable(
+                _SELECTED_SITE_FILE,
                 json.dumps({"site_id": new_manager.site_id}, indent=2),
-                encoding="utf-8",
             )
-            temp_site_file.replace(_SELECTED_SITE_FILE)
         except OSError:
             logger.exception("Could not persist selected installation site.")
 
@@ -546,27 +546,14 @@ async def create_site(request: SiteCreationRequest):
             exist_ok=False,
         )
 
-        with (
-            site_directory / settings.SITE_CONFIG_FILENAME
-        ).open("w", encoding="utf-8") as file:
-
-            json.dump(
-                new_site_config,
-                file,
-                indent=4,
-            )
-            file.write("\n")
-
-        with (
-            site_directory / settings.ZONE_CONFIG_FILENAME
-        ).open("w", encoding="utf-8") as file:
-
-            json.dump(
-                empty_zone_config,
-                file,
-                indent=4,
-            )
-            file.write("\n")
+        write_text_durable(
+            site_directory / settings.SITE_CONFIG_FILENAME,
+            json.dumps(new_site_config, indent=4) + "\n",
+        )
+        write_text_durable(
+            site_directory / settings.ZONE_CONFIG_FILENAME,
+            json.dumps(empty_zone_config, indent=4) + "\n",
+        )
 
     except Exception as exc:
         logger.exception("Site creation failed.")
