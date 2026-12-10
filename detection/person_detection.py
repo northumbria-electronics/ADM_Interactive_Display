@@ -92,10 +92,9 @@ class PersonDetection:
                 width_m / self.minimum_width_m,
             )
 
-        return max(
-            0.0,
-            self.maximum_width_m / width_m,
-        )
+        # Wider than any person (walls, desks, benches): not a visitor.
+        # With true cluster sizes, a soft penalty let 2 m wall fragments pass.
+        return 0.0
 
     def _calculate_point_suitability(
         self,

@@ -76,6 +76,16 @@ class TestClassroomScene(unittest.TestCase):
         self.assertEqual(self.cal.get_status()["status"], "ready")
         self.assertEqual(confirmed, set())
 
+    def test_a_few_points_from_a_distant_visitor_are_kept(self):
+        """A visitor 3 m away in dark clothing returns only 4-6 points; they
+        must survive background removal (a former minimum of 8 points, or 3%
+        of the scan, discarded them, so only the nearest zone triggered)."""
+        visitor = np.array([[3.00, 0.90], [3.01, 0.94], [3.01, 1.08], [3.00, 1.12]])
+        self.cal.process_points(scan(self.rng))  # localise first
+        foreground = self.cal.process_points(np.vstack([scan(self.rng), visitor]))
+        near = np.hypot(foreground[:, 0] - 3.0, foreground[:, 1] - 1.0) < 0.3
+        self.assertEqual(int(near.sum()), 4)
+
     def test_leg_height_visitor_triggers_a_zone_3_m_away(self):
         """At knee height a visitor is two legs; they must still be tracked
         and trigger a zone about 3.2 m from the sensor (found on site: only

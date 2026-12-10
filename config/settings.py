@@ -155,8 +155,10 @@ CALIBRATION_STATIC_RADIUS_M = 0.13
 CALIBRATION_MAX_ALIGNMENT_ERROR_M = 0.22
 
 # Share of calibration scans in which a spot must appear to become part of
-# the room map (thin chair/desk legs are only hit on some scans).
-CALIBRATION_MIN_PRESENCE = 0.3
+# the room map (thin chair/desk legs are only hit on some scans). 0.2 of 30
+# scans: anything still in view for about 0.6 s becomes part of the room, so
+# calibrate with nobody in the sensor's view.
+CALIBRATION_MIN_PRESENCE = 0.2
 
 # Alignment must keep failing for this long before the system gives up and
 # reports "recalibration required" (a brief disturbance, such as the sensor

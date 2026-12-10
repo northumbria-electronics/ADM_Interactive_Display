@@ -480,11 +480,13 @@ class SceneCalibration:
             delta = aligned[:, None, :] - ref[None, :, :]
             d2 = np.einsum("ijk,ijk->ij", delta, delta)
             nearest = np.sqrt(np.min(d2, axis=1))
-            foreground = aligned[nearest > self.static_radius]
-            # Fail open only for the foreground mask, never for localisation.
-            if len(foreground) < max(8, int(0.03*len(arr))):
-                return np.empty((0, 2), dtype=float)
-            return foreground
+            # Everything not part of the room map is foreground, however few
+            # points: a visitor 3 m away in dark clothing returns only 4-6.
+            # (A former floor of max(8, 3% of the scan) discarded such
+            # visitors entirely, so only the zone nearest the sensor
+            # triggered.) Noise is rejected later by cluster size, point
+            # count and movement confirmation.
+            return aligned[nearest > self.static_radius]
 
     def get_status(self):
         with self.lock:

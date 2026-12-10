@@ -117,6 +117,37 @@ not find its system partition. `install_kiosk.sh` and
 `install_adm_hotspot.sh` now `sync` straight after changing boot files.
 `SETUP.md` troubleshooting explains the symptom and the fix.
 
+## Visitors further from the sensor are detected (zones 2 and 3)
+
+Found on site: only zone 1 (about 1 m from the sensor) triggered; at 2-3 m
+the visitor showed as a few points and no track. Measured: about 4 points
+from the visitor's legs at 3 m (6 with a sheet of paper held in front).
+Two faults, each enough on its own to drop such a visitor:
+
+- **Foreground floor:** after background removal, fewer than max(8 points,
+  3% of the scan) were all discarded as noise. A visitor at 2-3 m in dark
+  clothing returns 4-6 points, so they were deleted before detection; near
+  the sensor they return 15+ and passed. Removed: noise is rejected later by
+  cluster size, point count and movement confirmation.
+- **Width measured along x only:** the cluster "width" was the axis-aligned
+  x extent. A visitor straight ahead of the sensor (legs side by side along
+  y) measured 0.01 m for a 0.22 m span and scored 0.08 (pass mark 0.30). Width
+  is now the cluster's true largest span in any direction; depth is the
+  extent along the line of sight. Clusters wider than PERSON_MAX_WIDTH_M
+  (1.0 m) are now rejected outright (with true sizes, a soft penalty let 2 m
+  wall fragments pass).
+
+The old x-extent had been hiding phantom pairs of seat legs; with true sizes
+they reappeared (12-15 in 3 minutes), so the room map now keeps spots seen in
+at least 20% of calibration scans (`CALIBRATION_MIN_PRESENCE` 0.3 to 0.2).
+
+Simulated lecture room with a dark-clothing return model (about 4 points at
+3 m): empty room 3 min, 0 phantom tracks (two seeds); visitor with normal or
+dark clothing, walking either way, every zone entered exactly once per pass
+(3 / 3 / 3), tracked 96-100% of the time in zone 3. Tests:
+`tests/test_cluster_size.py`, `tests/test_classroom_scene.py::
+test_a_few_points_from_a_distant_visitor_are_kept` (fails with the old floor).
+
 ## Saved files survive a power cut (FR14, FR12)
 
 Found on the Pi with an under-rated supply: after an update, every site file

@@ -86,6 +86,33 @@ class ObjectDetection:
         }
 
     @staticmethod
+    def calculate_size(points, centroid):
+        """Physical size of a cluster, independent of its direction.
+
+        width: the largest distance between any two points (a visitor's two
+        legs side by side give about 0.2-0.4 m wherever they stand).
+        depth: extent along the sensor's line of sight.
+
+        The axis-aligned bounding box measured only the x extent, so a
+        visitor straight ahead of the sensor (legs side by side along y)
+        scored about 0.01 m and was rejected; found on site at 2-3 m.
+        """
+        if len(points) < 2:
+            return 0.0, 0.0
+        sample = points
+        if len(sample) > 150:  # walls etc.: an even subsample is plenty
+            sample = sample[np.linspace(0, len(sample) - 1, 150).astype(int)]
+        delta = sample[:, None, :] - sample[None, :, :]
+        width = float(np.sqrt(np.max(np.einsum("ijk,ijk->ij", delta, delta))))
+        norm = float(np.hypot(centroid[0], centroid[1]))
+        if norm > 1e-9:
+            along = points @ (np.asarray(centroid, dtype=float) / norm)
+            depth = float(np.max(along) - np.min(along))
+        else:
+            depth = 0.0
+        return width, depth
+
+    @staticmethod
     def calculate_distance_from_origin(centroid):
         """Calculate distance from the LiDAR origin."""
 
@@ -147,6 +174,8 @@ class ObjectDetection:
             centroid,
         )
 
+        width, depth = self.calculate_size(points, centroid)
+
         detection = {
             "cluster_id": cluster_id,
             "position": {
@@ -154,8 +183,8 @@ class ObjectDetection:
                 "y": float(centroid[1]),
             },
             "distance_m": distance,
-            "width_m": bounding_box["width_m"],
-            "depth_m": bounding_box["depth_m"],
+            "width_m": width,
+            "depth_m": depth,
             "radial_extent_m": radial_extent,
             "point_count": int(len(points)),
             "bounding_box": bounding_box,
